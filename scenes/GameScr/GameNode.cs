@@ -152,10 +152,6 @@ public partial class GameNode : Node2D
 		base._ExitTree();
 	}
 
-	private void _OnPlayerWon(int idx) => GD.Print($"[GameNode] EVENT: PLAYER {idx} WINS!");
-	private void _OnPhaseChanged(TurnPhase phase) => GD.Print($"[GameNode] EVENT: Phase changed -> {phase}");
-
-
 	private void _SpawnStartingCards()
 	{
 		GD.Print("[GameNode] _SpawnStartingCards() - giving each player a starting hand");
