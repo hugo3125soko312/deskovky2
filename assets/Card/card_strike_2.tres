@@ -1,0 +1,11 @@
+[gd_resource type="CardData" format=3 uid="uid://card_strike_2_00000002"]
+
+[ext_resource type="Texture2D" path="res://assets/card_texture.jpg" id="1_bg"]
+[ext_resource type="Texture2D" path="res://assets/icon.svg" id="2_icon"]
+
+[resource]
+card_id = "card_strike_2"
+title = "Strike"
+description = "Deal 6 damage."
+background_texture = ExtResource("1_bg")
+icon_texture = ExtResource("2_icon")

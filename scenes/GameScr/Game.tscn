@@ -6,8 +6,12 @@
 [ext_resource type="Script" path="res://scenes/GameScr/GameNode.cs" id="4_qwerty"]
 [ext_resource type="PackedScene" path="res://scenes/GameScr/PlayerBoard/PlayerBoard.tscn" id="5_pb"]
 
-[node name="GameNode" type="Node2D" unique_id=1195241168]
+[node name="GameNode" type="Node2D" unique_id=1195241168 node_paths=PackedStringArray("_seatMarkers", "_handLoaders", "_boards", "_camera")]
 script = ExtResource("4_qwerty")
+_seatMarkers = [NodePath("PlayerSeats/Seat_P0"), NodePath("PlayerSeats/Seat_P1"), NodePath("PlayerSeats/Seat_P2"), NodePath("PlayerSeats/Seat_P3")]
+_handLoaders = [NodePath("PlayerHandGroup_P0"), NodePath("PlayerHandGroup_P1"), NodePath("PlayerHandGroup_P2"), NodePath("PlayerHandGroup_P3")]
+_boards = [NodePath("UILayer/PlayerBoard_P0"), NodePath("UILayer/PlayerBoard_P1"), NodePath("UILayer/PlayerBoard_P2"), NodePath("UILayer/PlayerBoard_P3")]
+_camera = NodePath("Camera2D")
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=800100001]
 position = Vector2(960, 540)
@@ -20,31 +24,41 @@ layer = -1
 [node name="Background" type="Sprite2D" parent="BackgroundLayer/Parallax" unique_id=1130669061]
 texture = ExtResource("1_e83d6")
 
-[node name="PlayerDeckLayer" type="CanvasLayer" parent="." unique_id=1484009065]
+[node name="PlayerSeats" type="Node2D" parent="." unique_id=1982022590]
 
-[node name="PlayerHandGroup_P0" type="Node2D" parent="PlayerDeckLayer" unique_id=1982022583]
+[node name="Seat_P0" type="Marker2D" parent="PlayerSeats" unique_id=1982022591]
+position = Vector2(960, 920)
+
+[node name="Seat_P1" type="Marker2D" parent="PlayerSeats" unique_id=1982022592]
+position = Vector2(1700, 540)
+
+[node name="Seat_P2" type="Marker2D" parent="PlayerSeats" unique_id=1982022593]
+position = Vector2(960, 160)
+
+[node name="Seat_P3" type="Marker2D" parent="PlayerSeats" unique_id=1982022594]
+position = Vector2(220, 540)
+
+[node name="PlayerHandGroup_P0" type="Node2D" parent="." unique_id=1982022583]
 position = Vector2(960, 920)
 script = ExtResource("2_w6lpj")
 CardTemplateScene = ExtResource("3_kpp0w")
 
-[node name="PlayerHandGroup_P1" type="Node2D" parent="PlayerDeckLayer" unique_id=1982022584]
+[node name="PlayerHandGroup_P1" type="Node2D" parent="." unique_id=1982022584]
 position = Vector2(1700, 540)
 rotation = 4.712389
 script = ExtResource("2_w6lpj")
 CardTemplateScene = ExtResource("3_kpp0w")
 
-[node name="PlayerHandGroup_P2" type="Node2D" parent="PlayerDeckLayer" unique_id=1982022585]
+[node name="PlayerHandGroup_P2" type="Node2D" parent="." unique_id=1982022585]
 position = Vector2(960, 160)
 script = ExtResource("2_w6lpj")
 CardTemplateScene = ExtResource("3_kpp0w")
 
-[node name="PlayerHandGroup_P3" type="Node2D" parent="PlayerDeckLayer" unique_id=1982022586]
+[node name="PlayerHandGroup_P3" type="Node2D" parent="." unique_id=1982022586]
 position = Vector2(220, 540)
 rotation = 1.5707964
 script = ExtResource("2_w6lpj")
 CardTemplateScene = ExtResource("3_kpp0w")
-
-[node name="PlayerHandLayer" type="CanvasLayer" parent="." unique_id=599759679]
 
 [node name="UILayer" type="CanvasLayer" parent="." unique_id=800100002]
 layer = 10

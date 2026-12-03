@@ -1,0 +1,11 @@
+[gd_resource type="CardCatalog" format=3 uid="uid://card_catalog_default_00000007"]
+
+[ext_resource type="CardData" path="res://assets/Card/card_strike_1.tres" id="1_c1"]
+[ext_resource type="CardData" path="res://assets/Card/card_strike_2.tres" id="1_c2"]
+[ext_resource type="CardData" path="res://assets/Card/card_defend_1.tres" id="1_c3"]
+[ext_resource type="CardData" path="res://assets/Card/card_defend_2.tres" id="1_c4"]
+[ext_resource type="CardData" path="res://assets/Card/card_heal.tres" id="1_c5"]
+[ext_resource type="CardData" path="res://assets/Card/card_fireball.tres" id="1_c6"]
+
+[resource]
+cards = [ExtResource("1_c1"), ExtResource("1_c2"), ExtResource("1_c3"), ExtResource("1_c4"), ExtResource("1_c5"), ExtResource("1_c6")]

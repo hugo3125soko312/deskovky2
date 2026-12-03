@@ -1,0 +1,11 @@
+[gd_resource type="CardData" format=3 uid="uid://card_fireball_00000006"]
+
+[ext_resource type="Texture2D" path="res://assets/card_texture.jpg" id="1_bg"]
+[ext_resource type="Texture2D" path="res://assets/icon.svg" id="2_icon"]
+
+[resource]
+card_id = "card_fireball"
+title = "Fireball"
+description = "Deal 12 damage to all enemies."
+background_texture = ExtResource("1_bg")
+icon_texture = ExtResource("2_icon")

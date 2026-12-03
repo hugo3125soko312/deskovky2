@@ -17,87 +17,116 @@ public partial class PlayerBoard : Control
 {
 	[Export] public int PlayerId;
 
-	[Export(PropertyHint.File, "*.png,*.jpg")]
-	public string PortraitTexturePath;
-
-	[Export(PropertyHint.File, "*.png,*.jpg")]
-	public string ItemIconPath;
-
-	[Export(PropertyHint.File, "*.png,*.jpg")]
-	public string SoulIconPath;
+	/// <summary>Optional default portrait texture (only applied when non-null).</summary>
+	[Export] public Texture2D DefaultPortraitTexture;
+	/// <summary>Optional default main-item icon texture.</summary>
+	[Export] public Texture2D DefaultItemIcon;
+	/// <summary>Optional soul dot icon texture.</summary>
+	[Export] public Texture2D SoulIconTexture;
 
 	[Export] public Color CurrentPlayerColor = new Color(1, 0.8f, 0.2f, 1); // gold highlight
 	[Export] public Color NormalColor = new Color(1, 1, 1, 1);
 
-	// Node references (set in _Ready)
-	private TextureRect _portrait;
-	private TextureRect _mainItemIcon;
-	private Label _characterNameLabel;
-	private Label _statsLabel;
-	private TextureRect[] _soulDots = new TextureRect[4];
-	private Control _currentPlayerHighlight;
+	// Node references (wired via [Export] in PlayerBoard.tscn)
+	[Export] private TextureRect _portrait;
+	[Export] private TextureRect _mainItemIcon;
+	[Export] private Label _characterNameLabel;
+	[Export] private Label _statsLabel;
+	[Export] private TextureRect _soulDot0;
+	[Export] private TextureRect _soulDot1;
+	[Export] private TextureRect _soulDot2;
+	[Export] private TextureRect _soulDot3;
+	[Export] private Control _currentPlayerHighlight;
 
+	private readonly TextureRect[] _soulDots = new TextureRect[4];
 	private PlayerState _playerState;
 
 	public override void _Ready()
 	{
-		GD.Print($"[PlayerBoard PlayerId={PlayerId}] _Ready() started. PortraitTexturePath={PortraitTexturePath}");
+		GD.Print($"[PlayerBoard PlayerId={PlayerId}] _Ready() started.");
 
-		_portrait = GetNodeOrNull<TextureRect>("Portrait");
-		_mainItemIcon = GetNodeOrNull<TextureRect>("MainItem/Icon");
-		_characterNameLabel = GetNodeOrNull<Label>("CharacterName");
-		_statsLabel = GetNodeOrNull<Label>("Stats");
-
-		for (int i = 0; i < 4; i++)
-			_soulDots[i] = GetNodeOrNull<TextureRect>($"SoulIndicator/SoulDot{i}");
-
-		_currentPlayerHighlight = GetNodeOrNull<Control>("CurrentPlayerHighlight");
-
-		GD.Print($"[PlayerBoard PlayerId={PlayerId}] Nodes found - portrait:{_portrait != null}, mainItemIcon:{_mainItemIcon != null}, characterName:{_characterNameLabel != null}, stats:{_statsLabel != null}, soulDots:{_soulDots.Length}, highlight:{_currentPlayerHighlight != null}");
+		_soulDots[0] = _soulDot0;
+		_soulDots[1] = _soulDot1;
+		_soulDots[2] = _soulDot2;
+		_soulDots[3] = _soulDot3;
 
 		if (_currentPlayerHighlight != null)
 			_currentPlayerHighlight.Visible = false;
 
-		// Set portrait if path assigned
-		if (!string.IsNullOrEmpty(PortraitTexturePath) && _portrait != null && ResourceLoader.Exists(PortraitTexturePath))
+		// Set portrait only when a texture is assigned (no warning when unassigned)
+		if (DefaultPortraitTexture != null && _portrait != null)
 		{
-			_portrait.Texture = GD.Load<Texture2D>(PortraitTexturePath);
-			GD.Print($"[PlayerBoard PlayerId={PlayerId}] Portrait texture loaded from {PortraitTexturePath}");
+			_portrait.Texture = DefaultPortraitTexture;
+			GD.Print($"[PlayerBoard PlayerId={PlayerId}] Default portrait texture assigned.");
 		}
-		else
+
+		if (DefaultItemIcon != null && _mainItemIcon != null)
 		{
-			GD.PushWarning($"[PlayerBoard PlayerId={PlayerId}] Portrait texture NOT loaded. Path={PortraitTexturePath}, exists={ResourceLoader.Exists(PortraitTexturePath)}");
+			_mainItemIcon.Texture = DefaultItemIcon;
+		}
+
+		if (SoulIconTexture != null)
+		{
+			for (int i = 0; i < 4; i++)
+			{
+				if (_soulDots[i] != null)
+					_soulDots[i].Texture = SoulIconTexture;
+			}
 		}
 
 		// Hide all soul dots initially, then fill based on state
 		UpdateSouls(0);
 
-		// Listen for player state changes via a global lookup (GameManager could hold them)
-		// For now, we expose SetPlayerState so GameManager/wiring can hook it up.
 		GD.Print($"[PlayerBoard PlayerId={PlayerId}] _Ready() complete.");
 	}
 
 	/// <summary>
 	/// Hook this board to a PlayerState so stats/souls update live.
+	/// Uses named method groups so they can be cleanly unsubscribed in _ExitTree().
 	/// </summary>
 	public void SetPlayerState(PlayerState state, string characterName)
 	{
 		GD.Print($"[PlayerBoard PlayerId={PlayerId}] SetPlayerState(characterName={characterName})");
+
+		// Unsubscribe from any previous state before rebinding
+		if (_playerState != null)
+		{
+			_playerState.OnMoneyChanged -= _OnMoneyChanged;
+			_playerState.OnSoulsChanged -= _OnSoulsChanged;
+			_playerState.OnHpChanged -= _OnHpChanged;
+		}
 
 		_playerState = state;
 
 		if (_characterNameLabel != null)
 			_characterNameLabel.Text = characterName;
 
-		if (_statsLabel != null)
+		if (_playerState != null)
+		{
 			_UpdateStatsLabel();
-
-		state.OnMoneyChanged += _ => _UpdateStatsLabel();
-		state.OnSoulsChanged += souls => UpdateSouls(souls);
-		state.OnHpChanged += (hp, maxHp) => _UpdateStatsLabel();
+			_playerState.OnMoneyChanged += _OnMoneyChanged;
+			_playerState.OnSoulsChanged += _OnSoulsChanged;
+			_playerState.OnHpChanged += _OnHpChanged;
+		}
 
 		GD.Print($"[PlayerBoard PlayerId={PlayerId}] Connected to PlayerState events.");
 	}
+
+	public override void _ExitTree()
+	{
+		if (_playerState != null)
+		{
+			_playerState.OnMoneyChanged -= _OnMoneyChanged;
+			_playerState.OnSoulsChanged -= _OnSoulsChanged;
+			_playerState.OnHpChanged -= _OnHpChanged;
+			_playerState = null;
+		}
+		base._ExitTree();
+	}
+
+	private void _OnMoneyChanged(int money) => _UpdateStatsLabel();
+	private void _OnSoulsChanged(int souls) => UpdateSouls(souls);
+	private void _OnHpChanged(int hp, int maxHp) => _UpdateStatsLabel();
 
 	private void _UpdateStatsLabel()
 	{
@@ -139,18 +168,16 @@ public partial class PlayerBoard : Control
 	/// <summary>
 	/// Set the equipped main item icon.
 	/// </summary>
-	public void SetMainItem(string iconPath)
+	public void SetMainItem(Texture2D iconTexture)
 	{
-		GD.Print($"[PlayerBoard PlayerId={PlayerId}] SetMainItem(iconPath={iconPath})");
+		GD.Print($"[PlayerBoard PlayerId={PlayerId}] SetMainItem(texture={iconTexture != null})");
 
 		if (_mainItemIcon == null) return;
-		if (string.IsNullOrEmpty(iconPath) || !ResourceLoader.Exists(iconPath))
-		{
-			_mainItemIcon.Texture = null;
+		_mainItemIcon.Texture = iconTexture;
+
+		if (iconTexture == null)
 			GD.Print($"[PlayerBoard PlayerId={PlayerId}] Main item texture cleared.");
-			return;
-		}
-		_mainItemIcon.Texture = GD.Load<Texture2D>(iconPath);
-		GD.Print($"[PlayerBoard PlayerId={PlayerId}] Main item texture loaded from {iconPath}");
+		else
+			GD.Print($"[PlayerBoard PlayerId={PlayerId}] Main item texture set.");
 	}
 }

@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scenes/GameScr/PlayerBoard/PlayerBoard.cs" id="1_pb"]
 
-[node name="PlayerBoard" type="Control" unique_id=900100001]
+[node name="PlayerBoard" type="Control" unique_id=900100001 node_paths=PackedStringArray("_portrait", "_mainItemIcon", "_characterNameLabel", "_statsLabel", "_soulDot0", "_soulDot1", "_soulDot2", "_soulDot3", "_currentPlayerHighlight")]
 script = ExtResource("1_pb")
 layout_mode = 3
 anchors_preset = 15
@@ -12,9 +12,18 @@ grow_horizontal = 2
 grow_vertical = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
+_portrait = NodePath("Panel/Portrait")
+_mainItemIcon = NodePath("Panel/MainItem/MainItemStack/Icon")
+_characterNameLabel = NodePath("Panel/CharacterName")
+_statsLabel = NodePath("Panel/Stats")
+_soulDot0 = NodePath("Panel/SoulIndicator/SoulDot0")
+_soulDot1 = NodePath("Panel/SoulIndicator/SoulDot1")
+_soulDot2 = NodePath("Panel/SoulIndicator/SoulDot2")
+_soulDot3 = NodePath("Panel/SoulIndicator/SoulDot3")
+_currentPlayerHighlight = NodePath("Panel/CurrentPlayerHighlight")
 
 [node name="Panel" type="TextureRect" parent="." unique_id=900100002]
-layout_mode = 3
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -26,7 +35,7 @@ modulate = Color(0.15, 0.15, 0.2, 0.85)
 [node name="CharacterName" type="Label" parent="Panel" unique_id=900100003]
 layout_mode = 2
 position = Vector2(20, 20)
-theme_override_font_sizes/normal_font_size = 28
+theme_override_font_sizes/font_size = 28
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 text = "Character"
 
@@ -46,18 +55,23 @@ theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 8
 theme_override_constants/margin_bottom = 8
 
-[node name="MainItemLabel" type="Label" parent="MainItem" unique_id=900100006]
+[node name="MainItemStack" type="VBoxContainer" parent="MainItem" unique_id=900100015]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MainItemLabel" type="Label" parent="MainItem/MainItemStack" unique_id=900100006]
 layout_mode = 2
-position = Vector2(0, 0)
-size = Vector2(184, 24)
-theme_override_font_sizes/normal_font_size = 20
+theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 text = "main item"
 
-[node name="Icon" type="TextureRect" parent="MainItem" unique_id=900100007]
+[node name="Icon" type="TextureRect" parent="MainItem/MainItemStack" unique_id=900100007]
 layout_mode = 2
-position = Vector2(0, 30)
-size = Vector2(184, 122)
+custom_minimum_size = Vector2(184, 122)
 expand_mode = 1
 modulate = Color(1, 1, 1, 0.5)
 
@@ -65,7 +79,7 @@ modulate = Color(1, 1, 1, 0.5)
 layout_mode = 2
 position = Vector2(380, 60)
 size = Vector2(200, 120)
-theme_override_font_sizes/normal_font_size = 22
+theme_override_font_sizes/font_size = 22
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 text = "HP: 0/0\nMoney: 0\nSouls: 0/4"
 
@@ -97,7 +111,7 @@ expand_mode = 1
 modulate = Color(1, 1, 1, 0.25)
 
 [node name="CurrentPlayerHighlight" type="ColorRect" parent="Panel" unique_id=900100014]
-layout_mode = 3
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0

@@ -1,32 +1,52 @@
 using Godot;
 using System.Collections.Generic;
 
-public struct CardDataStruct
+/// <summary>
+/// Data for a single card. A [GlobalClass] Resource so individual card assets
+/// can be authored as .tres files and referenced by the CardCatalog.
+/// </summary>
+[GlobalClass]
+public partial class CardData : Resource
 {
-	public string Title;
-	public string Description;
-	public string BackgroundPath;
-	public string IconPath;
-
-	public CardDataStruct(string title, string description, string backgroundPath, string iconPath)
-	{
-		Title = title;
-		Description = description;
-		BackgroundPath = backgroundPath;
-		IconPath = iconPath;
-	}
+	[Export] public string CardId { get; set; } = "";
+	[Export] public string Title { get; set; } = "";
+	[Export(PropertyHint.MultilineText)] public string Description { get; set; } = "";
+	[Export] public Texture2D BackgroundTexture { get; set; }
+	[Export] public Texture2D IconTexture { get; set; }
 }
 
-public static class CardDatabase
+/// <summary>
+/// Catalog of CardData entries with an O(1) lookup by card ID.
+/// Authored as a .tres asset referencing all CardData resources.
+/// </summary>
+[GlobalClass]
+public partial class CardCatalog : Resource
 {
-	// Database mapping unique card IDs to their data structs
-	public static readonly Dictionary<string, CardDataStruct> Cards = new()
+	[Export] public Godot.Collections.Array<CardData> Cards { get; set; } = new();
+
+	private Dictionary<string, CardData> _lookup;
+
+	/// <summary>
+	/// Try to get a CardData by its CardId. Returns false if not found.
+	/// </summary>
+	public bool TryGetCard(string cardId, out CardData card)
 	{
-		{ "card_strike_1", new CardDataStruct("Strike", "Deal 6 damage.", "res://assets/card_texture.jpg", "res://assets/icon.svg") },
-		{ "card_strike_2", new CardDataStruct("Strike", "Deal 6 damage.", "res://assets/card_texture.jpg", "res://assets/icon.svg") },
-		{ "card_defend_1", new CardDataStruct("Defend", "Gain 5 block.", "res://assets/card_texture.jpg", "res://assets/icon.svg") },
-		{ "card_defend_2", new CardDataStruct("Defend", "Gain 5 block.", "res://assets/card_texture.jpg", "res://assets/icon.svg") },
-		{ "card_heal",     new CardDataStruct("Heal", "Restore 4 HP.", "res://assets/card_texture.jpg", "res://assets/icon.svg") },
-		{ "card_fireball", new CardDataStruct("Fireball", "Deal 12 damage to all enemies.", "res://assets/card_texture.jpg", "res://assets/icon.svg") }
-	};
+		EnsureLookup();
+		return _lookup.TryGetValue(cardId, out card);
+	}
+
+	private void EnsureLookup()
+	{
+		if (_lookup == null)
+		{
+			_lookup = new Dictionary<string, CardData>();
+			foreach (CardData data in Cards)
+			{
+				if (data != null && !string.IsNullOrEmpty(data.CardId))
+				{
+					_lookup[data.CardId] = data;
+				}
+			}
+		}
+	}
 }

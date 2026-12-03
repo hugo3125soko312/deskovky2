@@ -22,9 +22,6 @@ public partial class GameManager : Node
 	/// <summary>Whether the camera is in "deck view" (focused on current player's deck) or "full view" (all players visible).</summary>
 	public bool IsDeckView { get; private set; } = true;
 
-	/// <summary>Key used to toggle camera view (default C).</summary>
-	[Export] public Key CameraToggleKey { get; set; } = Key.C;
-
 	/// <summary>Fired when current player changes.</summary>
 	public event Action<int> OnCurrentPlayerChanged;
 	/// <summary>Fired when camera view toggles.</summary>
@@ -34,11 +31,26 @@ public partial class GameManager : Node
 	/// <summary>Fired when turn phase changes.</summary>
 	public event Action<TurnPhase> OnPhaseChanged;
 
+	/// <summary>Per-player state models owned by this session.</summary>
+	private readonly Dictionary<int, PlayerState> _playerStates = new();
+
+	/// <summary>
+	/// Tracked per-player delegate references so handlers can be cleanly unsubscribed
+	/// (no inline lambdas that can't be removed).
+	/// </summary>
+	private readonly Dictionary<int, (Action<int> OnSouls, Action OnDied)> _playerStateHandlers = new();
+
+	/// <summary>Get a registered PlayerState by player ID, or null if not registered.</summary>
+	public PlayerState GetPlayerState(int playerId)
+	{
+		return _playerStates.TryGetValue(playerId, out var state) ? state : null;
+	}
+
 	public override void _Ready()
 	{
 		Instance = this;
 
-		GD.Print($"[GameManager] _Ready() - PlayerCount={PlayerCount}, CameraToggleKey={CameraToggleKey}");
+		GD.Print($"[GameManager] _Ready() - PlayerCount={PlayerCount}");
 
 		// Ensure every player has a deck via DeckManager
 		if (DeckManager.Instance == null)
@@ -47,36 +59,30 @@ public partial class GameManager : Node
 			GD.Print("[GameManager] DeckManager autoload found.");
 	}
 
-	public override void _Process(double delta)
+	public override void _UnhandledInput(InputEvent @event)
 	{
-		HandleInput();
-	}
-
-	private void HandleInput()
-	{
-		var input = KeyListener.Instance;
-		if (input == null) return;
-
 		// Camera toggle keybind (press, not hold)
-		if (input.KeyPress(CameraToggleKey))
+		if (@event.IsActionPressed("camera_toggle"))
 		{
-			GD.Print($"[GameManager] Keybind pressed: CameraToggleKey={CameraToggleKey} -> ToggleCameraView()");
+			GD.Print("[GameManager] InputMap action 'camera_toggle' -> ToggleCameraView()");
 			ToggleCameraView();
+			return;
 		}
 
 		// Rotate current player left/right (only makes sense in deck view)
-		if (IsDeckView)
+		if (!IsDeckView) return;
+
+		if (@event.IsActionPressed("player_prev"))
 		{
-			if (input.KeyPress(Key.Left))
-			{
-				GD.Print("[GameManager] Keybind pressed: Left arrow -> rotate current player -1");
-				SetCurrentPlayer(CurrentPlayerIndex - 1);
-			}
-			else if (input.KeyPress(Key.Right))
-			{
-				GD.Print("[GameManager] Keybind pressed: Right arrow -> rotate current player +1");
-				SetCurrentPlayer(CurrentPlayerIndex + 1);
-			}
+			GD.Print("[GameManager] InputMap action 'player_prev' -> cycle current player -1");
+			SetCurrentPlayer(CurrentPlayerIndex - 1);
+			return;
+		}
+
+		if (@event.IsActionPressed("player_next"))
+		{
+			GD.Print("[GameManager] InputMap action 'player_next' -> cycle current player +1");
+			SetCurrentPlayer(CurrentPlayerIndex + 1);
 		}
 	}
 
@@ -167,12 +173,64 @@ public partial class GameManager : Node
 
 	/// <summary>
 	/// Register a PlayerState for a player so the GameManager can observe souls / HP.
+	/// Unsubscribes any prior handlers for this playerId before binding fresh ones.
 	/// </summary>
 	public void RegisterPlayerState(int playerId, PlayerState state)
 	{
 		if (state == null) return;
-		state.OnSoulsChanged += souls => CheckWinCondition(playerId, souls);
-		state.OnDied += () => GD.Print($"[GameManager] Player {playerId} died.");
+
+		// Unsubscribe any prior handlers for this playerId before rebinding
+		if (_playerStateHandlers.TryGetValue(playerId, out var prior))
+		{
+			state.OnSoulsChanged -= prior.OnSouls;
+			state.OnDied -= prior.OnDied;
+		}
+
+		Action<int> onSouls = souls => CheckWinCondition(playerId, souls);
+		Action onDied = () => GD.Print($"[GameManager] Player {playerId} died.");
+
+		state.OnSoulsChanged += onSouls;
+		state.OnDied += onDied;
+
+		_playerStateHandlers[playerId] = (onSouls, onDied);
+		_playerStates[playerId] = state;
+
+		GD.Print($"[GameManager] Registered PlayerState for player {playerId}.");
+	}
+
+	/// <summary>
+	/// Reset the full game session: unsubscribe all per-player handlers, clear player
+	/// states and decks, and reset turn/phase/camera state.
+	/// </summary>
+	public void ResetSession()
+	{
+		// Unsubscribe all tracked per-player handlers
+		foreach (var kvp in _playerStateHandlers)
+		{
+			int playerId = kvp.Key;
+			var handlers = kvp.Value;
+
+			PlayerState state = GetPlayerState(playerId);
+			if (state != null)
+			{
+				state.OnSoulsChanged -= handlers.OnSouls;
+				state.OnDied -= handlers.OnDied;
+			}
+		}
+
+		_playerStateHandlers.Clear();
+		_playerStates.Clear();
+
+		// Clear all decks
+		var deckManager = DeckManager.Instance;
+		deckManager?.Decks.Clear();
+
+		// Reset turn / phase / camera state
+		Phase = TurnPhase.Idle;
+		CurrentPlayerIndex = 0;
+		IsDeckView = true;
+
+		GD.Print("[GameManager] ResetSession() complete - all session state cleared.");
 	}
 }
 

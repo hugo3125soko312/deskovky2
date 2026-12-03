@@ -2,9 +2,15 @@
 
 [ext_resource type="Texture2D" uid="uid://cssf63uj5rdnb" path="res://assets/card_texture.jpg" id="1_p20mw"]
 [ext_resource type="Texture2D" uid="uid://cwpd58ntao7xg" path="res://assets/icon.svg" id="2_wdv1w"]
+[ext_resource type="Script" path="res://scenes/GameScr/Card/CardView.cs" id="4_cardview"]
 
-[node name="CardNode" type="Node2D" unique_id=678582410]
+[node name="CardNode" type="Node2D" unique_id=678582410 node_paths=PackedStringArray("BackgroundTexture", "TitleLabel", "DescLabel", "IconTexture")]
 scale = Vector2(0.35, 0.35)
+script = ExtResource("4_cardview")
+BackgroundTexture = NodePath("CardTemplate/BackgroundTexture")
+TitleLabel = NodePath("CardTemplate/BackgroundTexture/CardLayout/TitleMargin/TitleLabel")
+DescLabel = NodePath("CardTemplate/BackgroundTexture/CardLayout/DescMargin/DescLabel")
+IconTexture = NodePath("CardTemplate/BackgroundTexture/CardLayout/IconMargin/HBoxContainer/IconTexture")
 
 [node name="CardTemplate" type="Node2D" parent="." unique_id=1074118651]
 
@@ -47,7 +53,7 @@ anchor_right = 1.0
 grow_horizontal = 2
 theme_override_constants/margin_top = 200
 
-[node name="HBoxContainer" type="HBoxContainer" parent="CardTemplate/BackgroundTexture/CardLayout/IconMargin"]
+[node name="HBoxContainer" type="HBoxContainer" parent="CardTemplate/BackgroundTexture/CardLayout/IconMargin" unique_id=3141592653]
 layout_mode = 2
 alignment = 1
 
