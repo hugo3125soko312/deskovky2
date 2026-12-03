@@ -27,6 +27,8 @@ alignment = 1
 layout_mode = 2
 accessibility_name = "titleLabel"
 text = "titleLabel"
+theme_override_font_sizes/normal_font_size = 48
+theme_override_colors/font_color = Color(1, 1, 1, 1)
 
 [node name="SettingsListContainer" type="VBoxContainer" parent="VBoxContainer" unique_id=516702998]
 layout_mode = 2
@@ -37,6 +39,8 @@ layout_mode = 2
 [node name="SettingLabel" type="Label" parent="VBoxContainer/SettingsListContainer/BoolRowTemplate" unique_id=1719790565]
 layout_mode = 2
 text = "settingLabel"
+theme_override_font_sizes/normal_font_size = 28
+theme_override_colors/font_color = Color(1, 1, 1, 1)
 
 [node name="CheckBox" type="CheckBox" parent="VBoxContainer/SettingsListContainer/BoolRowTemplate" unique_id=1248120495]
 layout_mode = 2
@@ -48,6 +52,8 @@ layout_mode = 2
 [node name="SettingLabel" type="Label" parent="VBoxContainer/SettingsListContainer/TextRowTemplate" unique_id=1756906317]
 layout_mode = 2
 text = "settingLabel"
+theme_override_font_sizes/normal_font_size = 28
+theme_override_colors/font_color = Color(1, 1, 1, 1)
 
 [node name="LineEdit" type="LineEdit" parent="VBoxContainer/SettingsListContainer/TextRowTemplate" unique_id=352467436]
 layout_mode = 2
@@ -57,3 +63,5 @@ accessibility_name = "lineedit"
 layout_mode = 2
 accessibility_name = "backbutton"
 text = "Back"
+theme_override_font_sizes/normal_font_size = 36
+theme_override_colors/font_color = Color(1, 1, 1, 1)

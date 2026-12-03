@@ -1,0 +1,106 @@
+[gd_scene format=3 uid="uid://plrb0ard000001"]
+
+[ext_resource type="Script" path="res://scenes/GameScr/PlayerBoard/PlayerBoard.cs" id="1_pb"]
+
+[node name="PlayerBoard" type="Control" unique_id=900100001]
+script = ExtResource("1_pb")
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Panel" type="TextureRect" parent="." unique_id=900100002]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+modulate = Color(0.15, 0.15, 0.2, 0.85)
+
+[node name="CharacterName" type="Label" parent="Panel" unique_id=900100003]
+layout_mode = 2
+position = Vector2(20, 20)
+theme_override_font_sizes/normal_font_size = 28
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "Character"
+
+[node name="Portrait" type="TextureRect" parent="Panel" unique_id=900100004]
+layout_mode = 2
+position = Vector2(20, 60)
+size = Vector2(120, 160)
+expand_mode = 1
+modulate = Color(1, 1, 1, 1)
+
+[node name="MainItem" type="MarginContainer" parent="Panel" unique_id=900100005]
+layout_mode = 2
+position = Vector2(160, 60)
+size = Vector2(200, 160)
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="MainItemLabel" type="Label" parent="MainItem" unique_id=900100006]
+layout_mode = 2
+position = Vector2(0, 0)
+size = Vector2(184, 24)
+theme_override_font_sizes/normal_font_size = 20
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "main item"
+
+[node name="Icon" type="TextureRect" parent="MainItem" unique_id=900100007]
+layout_mode = 2
+position = Vector2(0, 30)
+size = Vector2(184, 122)
+expand_mode = 1
+modulate = Color(1, 1, 1, 0.5)
+
+[node name="Stats" type="Label" parent="Panel" unique_id=900100008]
+layout_mode = 2
+position = Vector2(380, 60)
+size = Vector2(200, 120)
+theme_override_font_sizes/normal_font_size = 22
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "HP: 0/0\nMoney: 0\nSouls: 0/4"
+
+[node name="SoulIndicator" type="HBoxContainer" parent="Panel" unique_id=900100009]
+layout_mode = 2
+position = Vector2(20, 240)
+size_flags_horizontal = 1
+alignment = 0
+separation = 12
+
+[node name="SoulDot0" type="TextureRect" parent="SoulIndicator" unique_id=900100010]
+custom_minimum_size = Vector2(24, 24)
+expand_mode = 1
+modulate = Color(1, 1, 1, 0.25)
+
+[node name="SoulDot1" type="TextureRect" parent="SoulIndicator" unique_id=900100011]
+custom_minimum_size = Vector2(24, 24)
+expand_mode = 1
+modulate = Color(1, 1, 1, 0.25)
+
+[node name="SoulDot2" type="TextureRect" parent="SoulIndicator" unique_id=900100012]
+custom_minimum_size = Vector2(24, 24)
+expand_mode = 1
+modulate = Color(1, 1, 1, 0.25)
+
+[node name="SoulDot3" type="TextureRect" parent="SoulIndicator" unique_id=900100013]
+custom_minimum_size = Vector2(24, 24)
+expand_mode = 1
+modulate = Color(1, 1, 1, 0.25)
+
+[node name="CurrentPlayerHighlight" type="ColorRect" parent="Panel" unique_id=900100014]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(1, 0.8, 0.2, 0.35)

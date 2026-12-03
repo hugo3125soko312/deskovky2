@@ -3,8 +3,14 @@
 [ext_resource type="Texture2D" uid="uid://kut4t70rpcpf" path="res://assets/background_texture.jpg" id="1_e83d6"]
 [ext_resource type="Script" uid="uid://dxwnaaujdoea7" path="res://scenes/GameScr/Card/PlayerHandLoader.cs" id="2_w6lpj"]
 [ext_resource type="PackedScene" uid="uid://bsl4k4fhf421i" path="res://scenes/GameScr/Card/Card.tscn" id="3_kpp0w"]
+[ext_resource type="Script" path="res://scenes/GameScr/GameNode.cs" id="4_qwerty"]
+[ext_resource type="PackedScene" path="res://scenes/GameScr/PlayerBoard/PlayerBoard.tscn" id="5_pb"]
 
 [node name="GameNode" type="Node2D" unique_id=1195241168]
+script = ExtResource("4_qwerty")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=800100001]
+position = Vector2(960, 540)
 
 [node name="BackgroundLayer" type="CanvasLayer" parent="." unique_id=758411768]
 layer = -1
@@ -16,11 +22,63 @@ texture = ExtResource("1_e83d6")
 
 [node name="PlayerDeckLayer" type="CanvasLayer" parent="." unique_id=1484009065]
 
-[node name="PlayerDeckGroup" type="Node2D" parent="PlayerDeckLayer" unique_id=1982022583]
-
-[node name="PlayerHandLayer" type="CanvasLayer" parent="." unique_id=599759679]
-
-[node name="PlayerHandGroup" type="Node2D" parent="PlayerHandLayer" unique_id=1946489370]
+[node name="PlayerHandGroup_P0" type="Node2D" parent="PlayerDeckLayer" unique_id=1982022583]
 position = Vector2(960, 920)
 script = ExtResource("2_w6lpj")
 CardTemplateScene = ExtResource("3_kpp0w")
+
+[node name="PlayerHandGroup_P1" type="Node2D" parent="PlayerDeckLayer" unique_id=1982022584]
+position = Vector2(1700, 540)
+rotation = 4.712389
+script = ExtResource("2_w6lpj")
+CardTemplateScene = ExtResource("3_kpp0w")
+
+[node name="PlayerHandGroup_P2" type="Node2D" parent="PlayerDeckLayer" unique_id=1982022585]
+position = Vector2(960, 160)
+script = ExtResource("2_w6lpj")
+CardTemplateScene = ExtResource("3_kpp0w")
+
+[node name="PlayerHandGroup_P3" type="Node2D" parent="PlayerDeckLayer" unique_id=1982022586]
+position = Vector2(220, 540)
+rotation = 1.5707964
+script = ExtResource("2_w6lpj")
+CardTemplateScene = ExtResource("3_kpp0w")
+
+[node name="PlayerHandLayer" type="CanvasLayer" parent="." unique_id=599759679]
+
+[node name="UILayer" type="CanvasLayer" parent="." unique_id=800100002]
+layer = 10
+
+[node name="PlayerBoard_P0" instance=ExtResource("5_pb") parent="UILayer" unique_id=900100100]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 300.0
+offset_top = 820.0
+offset_right = 900.0
+offset_bottom = 1060.0
+
+[node name="PlayerBoard_P1" instance=ExtResource("5_pb") parent="UILayer" unique_id=900100101]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 1300.0
+offset_top = 400.0
+offset_right = 1900.0
+offset_bottom = 640.0
+rotation = 4.712389
+
+[node name="PlayerBoard_P2" instance=ExtResource("5_pb") parent="UILayer" unique_id=900100102]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 660.0
+offset_top = 60.0
+offset_right = 1260.0
+offset_bottom = 300.0
+
+[node name="PlayerBoard_P3" instance=ExtResource("5_pb") parent="UILayer" unique_id=900100103]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 20.0
+offset_top = 400.0
+offset_right = 620.0
+offset_bottom = 640.0
+rotation = 1.5707964

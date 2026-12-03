@@ -46,11 +46,13 @@ public partial class MainMenu : Control
 
 	private void OnPlayButtonPressed()
 	{
-		GD.Print($"[MainMenu] Loading Game Scene: {_gameScenePath}");
+		GD.Print($"[MainMenu] OnPlayButtonPressed() called! Loading Game Scene: {_gameScenePath}");
 		Error error = GetTree().ChangeSceneToFile(_gameScenePath);
 		
 		if (error != Error.Ok)
 			GD.PrintErr($"[MainMenu -> ERROR] Failed to load game scene. Error Code: {error}");
+		else
+			GD.Print($"[MainMenu] ChangeSceneToFile succeeded!");
 	}
 
 	private void OnOptionsButtonPressed()

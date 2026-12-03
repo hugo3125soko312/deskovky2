@@ -20,6 +20,8 @@ config/icon="res://assets/icon.svg"
 GlobalSettings="*uid://bvspu1whagvpg"
 KeyListener="*uid://bcv0f8o3ue22"
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
+DeckManager="*res://globals/DeckManager.cs"
+GameManager="*res://globals/GameManager.cs"
 
 [display]
 
