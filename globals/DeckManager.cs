@@ -109,6 +109,15 @@ public partial class DeckManager : Node
 	}
 
 	/// <summary>
+	/// Remove all player decks (called when starting a fresh match).
+	/// </summary>
+	public void ClearAllDecks()
+	{
+		Decks.Clear();
+		GD.Print("[DeckManager] Cleared all player decks for a fresh match.");
+	}
+
+	/// <summary>
 	/// Add cards to a player's draw pile.
 	/// </summary>
 	public void AddCardsToDrawPile(int playerId, params string[] cardIds)

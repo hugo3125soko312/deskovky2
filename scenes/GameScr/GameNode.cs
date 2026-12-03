@@ -114,10 +114,10 @@ public partial class GameNode : Node2D
 		}
 
 		// Connect GameManager events
-		GameManager.Instance.OnCurrentPlayerChanged += idx => _OnCurrentPlayerChanged(idx);
-		GameManager.Instance.OnCameraViewToggled += isDeckView => _OnCameraViewToggled(isDeckView);
-		GameManager.Instance.OnPlayerWon += idx => GD.Print($"[GameNode] EVENT: PLAYER {idx} WINS!");
-		GameManager.Instance.OnPhaseChanged += phase => GD.Print($"[GameNode] EVENT: Phase changed -> {phase}");
+		GameManager.Instance.OnCurrentPlayerChanged += _OnCurrentPlayerChanged;
+		GameManager.Instance.OnCameraViewToggled += _OnCameraViewToggled;
+		GameManager.Instance.OnPlayerWon += _OnPlayerWon;
+		GameManager.Instance.OnPhaseChanged += _OnPhaseChanged;
 
 		GD.Print("[GameNode] GameManager events connected.");
 
@@ -130,6 +130,20 @@ public partial class GameNode : Node2D
 
 		GD.Print("[GameNode] _Ready() complete.");
 	}
+
+	public override void _ExitTree()
+	{
+		if (GameManager.Instance != null)
+		{
+			GameManager.Instance.OnCurrentPlayerChanged -= _OnCurrentPlayerChanged;
+			GameManager.Instance.OnCameraViewToggled -= _OnCameraViewToggled;
+			GameManager.Instance.OnPlayerWon -= _OnPlayerWon;
+			GameManager.Instance.OnPhaseChanged -= _OnPhaseChanged;
+		}
+	}
+
+	private void _OnPlayerWon(int idx) => GD.Print($"[GameNode] EVENT: PLAYER {idx} WINS!");
+	private void _OnPhaseChanged(TurnPhase phase) => GD.Print($"[GameNode] EVENT: Phase changed -> {phase}");
 
 	private void _SpawnStartingCards()
 	{

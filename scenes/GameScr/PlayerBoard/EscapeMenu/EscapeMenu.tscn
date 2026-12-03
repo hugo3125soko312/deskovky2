@@ -1,0 +1,94 @@
+[gd_scene format=3 uid="uid://crf4otf8lh0fd"]
+
+[ext_resource type="Script" path="res://scenes/GameScr/PlayerBoard/EscapeMenu/EcapeMenu.cs" id="1_escape"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sidebar"]
+bg_color = Color(0.0666667, 0.0823529, 0.117647, 0.96)
+border_width_right = 2
+border_color = Color(0.24, 0.29, 0.38, 1)
+
+[node name="EscapeMenu" type="CanvasLayer"]
+process_mode = 3
+layer = 100
+script = ExtResource("1_escape")
+OptionsScenePath = "res://scenes/OptionsMenuScr/OptionsMenuScene.tscn"
+MainMenuScenePath = "res://scenes/MainMenuScr/MainMenuScene.tscn"
+
+[node name="DimBackground" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.03, 0.04, 0.07, 1)
+
+[node name="SidebarPanel" type="PanelContainer" parent="."]
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_left = -360.0
+offset_right = 0.0
+grow_vertical = 2
+custom_minimum_size = Vector2(360, 0)
+theme_override_styles/panel = SubResource("StyleBoxFlat_sidebar")
+
+[node name="MarginContainer" type="MarginContainer" parent="SidebarPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 36
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 36
+
+[node name="VBoxContainer" type="VBoxContainer" parent="SidebarPanel/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderLabel" type="Label" parent="SidebarPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "PAUSED"
+
+[node name="StatusLabel" type="Label" parent="SidebarPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.74, 0.85, 1)
+theme_override_font_sizes/font_size = 15
+text = "Game Paused"
+
+[node name="HSeparator" type="HSeparator" parent="SidebarPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="ResumeButton" type="Button" parent="SidebarPanel/MarginContainer/VBoxContainer"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Resume Game"
+
+[node name="OptionsButton" type="Button" parent="SidebarPanel/MarginContainer/VBoxContainer"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Options"
+
+[node name="MainMenuButton" type="Button" parent="SidebarPanel/MarginContainer/VBoxContainer"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Main Menu"
+
+[node name="HSeparator2" type="HSeparator" parent="SidebarPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="QuitButton" type="Button" parent="SidebarPanel/MarginContainer/VBoxContainer"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Quit Game"
+
+[node name="OptionsOverlayContainer" type="Control" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0

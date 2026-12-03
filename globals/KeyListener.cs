@@ -24,12 +24,14 @@ public partial class KeyListener : Node
 		GlobalSettings.Instance.Settings.TryGetValue("Log Key Inputs", out Variant val) &&
 		val.AsBool();
 
+	
 	public override void _EnterTree()
 	{
 		if (Instance == null)
 		{
 			Instance = this;
 		}
+		ProcessMode = ProcessModeEnum.Always;
 	}
 
 	public override void _UnhandledInput(InputEvent @event)

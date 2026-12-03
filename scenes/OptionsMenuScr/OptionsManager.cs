@@ -11,13 +11,20 @@ public partial class OptionsManager : Control
 	[Export(PropertyHint.File, "*.tscn")]
 	private string _mainMenuScenePath = "res://scenes/MainMenuScr/MainMenuScene.tscn";
 
+	/// <summary>True when opened as an in-game overlay from PauseMenu.</summary>
+	public bool IsOverlayMode { get; set; } = false;
+
+	/// <summary>Fired when Back is pressed while in overlay mode.</summary>
+	public event Action OnBackRequested;
+
 	public override void _Ready()
 	{
-		// 1. Setup Back Button
+		// Keep options responsive even if all players paused the game
+		ProcessMode = ProcessModeEnum.Always;
+
 		if (_backButton == null) _backButton = GetNodeOrNull<Button>("VBoxContainer/BackButton");
 		if (_backButton != null) _backButton.Pressed += OnBackButtonPressed;
 
-		// 2. Validate templates
 		if (_settingsListContainer == null || _boolRowTemplate == null || _textRowTemplate == null)
 		{
 			GD.PrintErr("[OptionsManager] Missing [Export] assignments! Assign them in the Inspector.");
@@ -27,7 +34,6 @@ public partial class OptionsManager : Control
 		_boolRowTemplate.Visible = false;
 		_textRowTemplate.Visible = false;
 
-		// 3. Build UI rows from Autoload
 		foreach (var setting in GlobalSettings.Instance.Settings)
 		{
 			if (setting.Value.VariantType == Variant.Type.Bool)
@@ -74,6 +80,12 @@ public partial class OptionsManager : Control
 
 	private void OnBackButtonPressed()
 	{
+		if (IsOverlayMode)
+		{
+			OnBackRequested?.Invoke();
+			return;
+		}
+
 		Error err = GetTree().ChangeSceneToFile(_mainMenuScenePath);
 		if (err != Error.Ok) GD.PrintErr($"[OptionsManager] Failed to load Main Menu: {err}");
 	}

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 /// <summary>
 /// Drives the game turn flow: current player index, turn phase, camera toggle state,
-/// win condition (4 souls), and camera-toggle keybind / player-rotation input.
+/// win condition (4 souls), camera-toggle / player-rotation input, and multiplayer-ready pause consensus.
 /// </summary>
 public partial class GameManager : Node
 {
@@ -12,6 +12,9 @@ public partial class GameManager : Node
 
 	/// <summary>How many players are in the game.</summary>
 	[Export] public int PlayerCount { get; private set; } = 1;
+
+	/// <summary>Local player ID (0 in single-player, assigned by network ID later).</summary>
+	public int LocalPlayerId { get; set; } = 0;
 
 	/// <summary>Index of the player whose turn / camera focus is active.</summary>
 	public int CurrentPlayerIndex { get; private set; } = 0;
@@ -25,6 +28,12 @@ public partial class GameManager : Node
 	/// <summary>Key used to toggle camera view (default C).</summary>
 	[Export] public Key CameraToggleKey { get; set; } = Key.C;
 
+	// --- Multiplayer Pause Consensus State ---
+	private readonly HashSet<int> _pausedPlayerIds = new();
+	public bool IsLocalMenuOpen { get; private set; } = false;
+	public int PausedPlayerCount => _pausedPlayerIds.Count;
+	public bool IsAllPlayersPaused => PlayerCount > 0 && _pausedPlayerIds.Count >= PlayerCount;
+
 	/// <summary>Fired when current player changes.</summary>
 	public event Action<int> OnCurrentPlayerChanged;
 	/// <summary>Fired when camera view toggles.</summary>
@@ -33,6 +42,8 @@ public partial class GameManager : Node
 	public event Action<int> OnPlayerWon;
 	/// <summary>Fired when turn phase changes.</summary>
 	public event Action<TurnPhase> OnPhaseChanged;
+	/// <summary>Fired when pause menu votes change: (pausedCount, totalPlayers).</summary>
+	public event Action<int, int> OnPauseConsensusChanged;
 
 	public override void _Ready()
 	{
@@ -40,7 +51,6 @@ public partial class GameManager : Node
 
 		GD.Print($"[GameManager] _Ready() - PlayerCount={PlayerCount}, CameraToggleKey={CameraToggleKey}");
 
-		// Ensure every player has a deck via DeckManager
 		if (DeckManager.Instance == null)
 			GD.PushWarning("[GameManager] DeckManager autoload not found.");
 		else
@@ -49,6 +59,9 @@ public partial class GameManager : Node
 
 	public override void _Process(double delta)
 	{
+		// Lock camera & turn hotkeys while the local player's Escape menu is open
+		if (IsLocalMenuOpen) return;
+
 		HandleInput();
 	}
 
@@ -57,14 +70,12 @@ public partial class GameManager : Node
 		var input = KeyListener.Instance;
 		if (input == null) return;
 
-		// Camera toggle keybind (press, not hold)
 		if (input.KeyPress(CameraToggleKey))
 		{
 			GD.Print($"[GameManager] Keybind pressed: CameraToggleKey={CameraToggleKey} -> ToggleCameraView()");
 			ToggleCameraView();
 		}
 
-		// Rotate current player left/right (only makes sense in deck view)
 		if (IsDeckView)
 		{
 			if (input.KeyPress(Key.Left))
@@ -81,8 +92,40 @@ public partial class GameManager : Node
 	}
 
 	/// <summary>
-	/// Toggle between deck view (focused on current player) and full game space view.
+	/// Records whether a player has their Escape menu open.
+	/// Only pauses the Godot SceneTree when ALL players have Escape open.
 	/// </summary>
+	public void SetPlayerMenuOpen(int playerId, bool isOpen)
+	{
+		if (isOpen)
+			_pausedPlayerIds.Add(playerId);
+		else
+			_pausedPlayerIds.Remove(playerId);
+
+		if (playerId == LocalPlayerId)
+			IsLocalMenuOpen = isOpen;
+
+		bool shouldPause = IsAllPlayersPaused;
+		if (GetTree().Paused != shouldPause)
+		{
+			GetTree().Paused = shouldPause;
+			GD.Print($"[GameManager] Tree Paused = {shouldPause} ({_pausedPlayerIds.Count}/{PlayerCount} players)");
+		}
+
+		OnPauseConsensusChanged?.Invoke(_pausedPlayerIds.Count, PlayerCount);
+	}
+
+	/// <summary>
+	/// Clears all pause votes and ensures the game tree is unpaused (used when leaving to Main Menu).
+	/// </summary>
+	public void ClearPauseVotes()
+	{
+		_pausedPlayerIds.Clear();
+		IsLocalMenuOpen = false;
+		GetTree().Paused = false;
+		OnPauseConsensusChanged?.Invoke(0, PlayerCount);
+	}
+
 	public void ToggleCameraView()
 	{
 		IsDeckView = !IsDeckView;
@@ -90,9 +133,6 @@ public partial class GameManager : Node
 		OnCameraViewToggled?.Invoke(IsDeckView);
 	}
 
-	/// <summary>
-	/// Set the current player (wraps around player count).
-	/// </summary>
 	public void SetCurrentPlayer(int index)
 	{
 		if (PlayerCount <= 0)
@@ -108,14 +148,10 @@ public partial class GameManager : Node
 		GD.Print($"[GameManager] Current player changed: {previous} -> {CurrentPlayerIndex} (IsDeckView={IsDeckView})");
 		OnCurrentPlayerChanged?.Invoke(CurrentPlayerIndex);
 
-		// When switching players in deck view, re-focus camera on the new player's deck
 		if (IsDeckView)
 			OnCameraViewToggled?.Invoke(true);
 	}
 
-	/// <summary>
-	/// Advance to the next player's turn.
-	/// </summary>
 	public void NextTurn()
 	{
 		GD.Print($"[GameManager] NextTurn() - advancing from player {CurrentPlayerIndex}");
@@ -125,9 +161,6 @@ public partial class GameManager : Node
 		OnPhaseChanged?.Invoke(Phase);
 	}
 
-	/// <summary>
-	/// Check win condition: first player to 4 souls wins.
-	/// </summary>
 	public bool CheckWinCondition(int playerIndex, int souls)
 	{
 		if (souls >= 4)
@@ -144,16 +177,18 @@ public partial class GameManager : Node
 		return false;
 	}
 
-	/// <summary>
-	/// Initialize players and their decks.
-	/// </summary>
 	public void SetupPlayers(int playerCount, Vector2[] handPositions)
 	{
 		PlayerCount = playerCount;
 		CurrentPlayerIndex = 0;
+		IsDeckView = true;
+		Phase = TurnPhase.Idle;
+		ClearPauseVotes();
 
 		var deckManager = DeckManager.Instance;
 		if (deckManager == null) return;
+
+		deckManager.ClearAllDecks();
 
 		for (int i = 0; i < playerCount; i++)
 		{
@@ -165,9 +200,6 @@ public partial class GameManager : Node
 		OnCurrentPlayerChanged?.Invoke(CurrentPlayerIndex);
 	}
 
-	/// <summary>
-	/// Register a PlayerState for a player so the GameManager can observe souls / HP.
-	/// </summary>
 	public void RegisterPlayerState(int playerId, PlayerState state)
 	{
 		if (state == null) return;
@@ -176,7 +208,6 @@ public partial class GameManager : Node
 	}
 }
 
-/// <summary>Turn phases in the game loop.</summary>
 public enum TurnPhase
 {
 	Idle,

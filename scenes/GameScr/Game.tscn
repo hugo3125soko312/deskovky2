@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://bsl4k4fhf421i" path="res://scenes/GameScr/Card/Card.tscn" id="3_kpp0w"]
 [ext_resource type="Script" path="res://scenes/GameScr/GameNode.cs" id="4_qwerty"]
 [ext_resource type="PackedScene" path="res://scenes/GameScr/PlayerBoard/PlayerBoard.tscn" id="5_pb"]
+[ext_resource type="PackedScene" uid="uid://crf4otf8lh0fd" path="res://scenes/GameScr/PlayerBoard/EscapeMenu/EscapeMenu.tscn" id="6_escape"]
 
 [node name="GameNode" type="Node2D" unique_id=1195241168]
 script = ExtResource("4_qwerty")
@@ -82,3 +83,5 @@ offset_top = 400.0
 offset_right = 620.0
 offset_bottom = 640.0
 rotation = 1.5707964
+
+[node name="EscapeMenu" parent="." unique_id=800100003 instance=ExtResource("6_escape")]
