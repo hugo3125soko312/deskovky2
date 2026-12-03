@@ -17,7 +17,7 @@ config/icon="res://assets/icon.svg"
 
 [autoload]
 
-GlobalSettings="*uid://bvspu1whagvpg"
+GlobalSettings="*res://globals/GlobalSettings.cs"
 DeckManager="*res://globals/DeckManager.cs"
 GameManager="*res://globals/GameManager.cs"
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
@@ -40,7 +40,7 @@ version_control/autoload_on_startup=true
 
 [editor_plugins]
 
-enabled=PackedStringArray()
+enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg")
 
 [input]
 

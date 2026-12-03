@@ -19,7 +19,7 @@ Never guess Godot API signatures — verify through godot-ai (editor introspecti
 - Window: 1920×1080, `resizable=false`, stretch `canvas_items` / `expand`
 - Main scene: `res://scenes/MainMenuScr/MainMenuScene.tscn` (`uid://dj1ppn0iwi1fx`)
 - Autoloads (project.godot `[autoload]`):
-  - `GlobalSettings` → `*uid://bvspu1whagvpg`
+  - `GlobalSettings` → `*res://globals/GlobalSettings.cs`
   - `KeyListener` → `*uid://bcv0f8o3ue22` (`globals/KeyListener.cs`)
   - `_mcp_game_helper` → `*res://addons/godot_ai/runtime/game_helper.gd`
 - Enabled editor plugin: `res://addons/godot_ai/plugin.cfg` (the godot-ai MCP addon)
@@ -54,6 +54,10 @@ If neither of those exact strings has been said in this conversation:
 - NEVER run `git add`, `git commit`, `git push`, or any equivalent.
 - NEVER stage changes.
 - NEVER create a commit as part of finishing a task, closing a todo, or "cleaning up."
+
+### .uid files policy
+
+**DO NOT track or commit `.uid` files.** The `.gitignore` ignores `*.uid`; never force-add `.uid` files.
 
 ### Todo-tool warning
 
