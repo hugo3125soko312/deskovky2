@@ -1,0 +1,13 @@
+[gd_resource type="CardData" format=3 uid="uid://card_strike_1_00000001"]
+
+[ext_resource type="Script" path="res://scenes/GameScr/Card/CardData.cs" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/card_texture.jpg" id="1_bg"]
+[ext_resource type="Texture2D" path="res://assets/icon.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+card_id = "card_strike_1"
+title = "Strike"
+description = "Deal 6 damage."
+background_texture = ExtResource("1_bg")
+icon_texture = ExtResource("2_icon")

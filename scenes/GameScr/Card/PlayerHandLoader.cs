@@ -1,12 +1,14 @@
 using Godot;
+using System;
 using System.Collections.Generic;
 
 /// <summary>
-/// Visual representation of one player's hand/deck. Instantiates card nodes from a template,
+/// Visual representation of one player's hand/deck. Instantiates CardView nodes from a template,
 /// fans them in an arc, and supports adding/removing cards at runtime.
 ///
-/// Designed to be used once per player (multiplayer-ready). Does not depend on a global
-/// CardDatabase — card data is supplied explicitly via InitializeHand / AddCard.
+/// Designed to be used once per player (multiplayer-ready). Card data is supplied explicitly
+/// via InitializeHand / AddCard using CardData resources. The view binds to a playerId and
+/// stays in sync with DeckManager via OnDeckChanged.
 /// </summary>
 public partial class PlayerHandLoader : Node2D
 {
@@ -21,7 +23,17 @@ public partial class PlayerHandLoader : Node2D
 	/// <summary>Position of this hand's center (set externally per player).</summary>
 	[Export] public Vector2 HandCenterPosition { get; set; } = Vector2.Zero;
 
+	private int _playerId = -1;
 	private readonly List<Node2D> _handCards = new();
+
+	public override void _ExitTree()
+	{
+		if (DeckManager.Instance != null && _playerId != -1)
+		{
+			DeckManager.Instance.OnDeckChanged -= _OnDeckChanged;
+		}
+		base._ExitTree();
+	}
 
 	public override void _Ready()
 	{
@@ -48,23 +60,23 @@ public partial class PlayerHandLoader : Node2D
 	}
 
 	/// <summary>
-	/// Initialize this hand from a dictionary of card ID -> data. Clears any existing cards.
+	/// Initialize this hand from a list of CardData resources. Clears any existing cards.
 	/// </summary>
-	public void InitializeHand(Dictionary<string, CardDataStruct> initialDeckDict)
+	public void InitializeHand(List<CardData> initialDeck)
 	{
-		if (initialDeckDict == null)
+		if (initialDeck == null)
 		{
-			GD.PushWarning("[PlayerHandLoader WARNING] Passed dictionary to InitializeHand() is null!");
+			GD.PushWarning("[PlayerHandLoader WARNING] Passed deck to InitializeHand() is null!");
 			return;
 		}
 
-		GD.Print($"[PlayerHandLoader '{Name}'] InitializeHand() - loading {initialDeckDict.Count} cards");
+		GD.Print($"[PlayerHandLoader '{Name}'] InitializeHand() - loading {initialDeck.Count} cards");
 
 		ClearHand();
 
-		foreach (var entry in initialDeckDict)
+		foreach (CardData data in initialDeck)
 		{
-			InstantiateAndAddCard(entry.Key, entry.Value);
+			InstantiateAndAddCard(data);
 		}
 
 		GD.Print($"[PlayerHandLoader '{Name}'] InitializeHand complete - {_handCards.Count} cards in hand");
@@ -72,13 +84,66 @@ public partial class PlayerHandLoader : Node2D
 	}
 
 	/// <summary>
-	/// Add a card to this hand by ID + data.
+	/// Add a card to this hand by CardData resource.
 	/// </summary>
-	public void AddCard(string cardId, CardDataStruct data)
+	public void AddCard(CardData data)
 	{
-		GD.Print($"[PlayerHandLoader '{Name}'] AddCard(cardId={cardId})");
-		InstantiateAndAddCard(cardId, data);
+		GD.Print($"[PlayerHandLoader '{Name}'] AddCard(title={data?.Title ?? "null"})");
+		InstantiateAndAddCard(data);
 		UpdateHandLayout();
+	}
+
+	/// <summary>
+	/// Bind this hand loader to a player ID and subscribe to DeckManager deck changes.
+	/// Immediately syncs the displayed hand from DeckManager data. Call after SetupPlayers.
+	/// </summary>
+	public void BindPlayer(int playerId)
+	{
+		// Unsubscribe any previous binding
+		if (DeckManager.Instance != null && _playerId != -1)
+		{
+			DeckManager.Instance.OnDeckChanged -= _OnDeckChanged;
+		}
+
+		_playerId = playerId;
+
+		if (DeckManager.Instance != null)
+		{
+			DeckManager.Instance.OnDeckChanged += _OnDeckChanged;
+		}
+
+		// Immediately sync the displayed hand from DeckManager data
+		SyncFromDeckManager();
+
+		GD.Print($"[PlayerHandLoader '{Name}'] BindPlayer(playerId={_playerId}) - hand synced from DeckManager.");
+	}
+
+	private void _OnDeckChanged(int changedPlayerId)
+	{
+		if (changedPlayerId != _playerId) return;
+		SyncFromDeckManager();
+	}
+
+	private void SyncFromDeckManager()
+	{
+		if (DeckManager.Instance == null || _playerId < 0) return;
+
+		var handCardIds = DeckManager.Instance.GetHandCardIds(_playerId);
+		if (handCardIds == null) return;
+
+		// Rebuild the displayed hand to match DeckManager data exactly
+		ClearHand();
+
+		foreach (string cardId in handCardIds)
+		{
+			CardData data = DeckManager.Instance.GetCardData(cardId);
+			if (data != null)
+			{
+				InstantiateAndAddCard(data);
+			}
+		}
+
+		GD.Print($"[PlayerHandLoader '{Name}'] SyncFromDeckManager(playerId={_playerId}) - {_handCards.Count} cards synced.");
 	}
 
 	/// <summary>
@@ -128,52 +193,30 @@ public partial class PlayerHandLoader : Node2D
 		UpdateHandLayout();
 	}
 
-	private void InstantiateAndAddCard(string cardId, CardDataStruct data)
+	private void InstantiateAndAddCard(CardData data)
 	{
-		GD.Print($"[PlayerHandLoader '{Name}'] InstantiateAndAddCard(cardId={cardId}, title={data.Title})");
+		GD.Print($"[PlayerHandLoader '{Name}'] InstantiateAndAddCard(title={data?.Title ?? "null"})");
 
 		if (CardTemplateScene == null)
 		{
-			GD.PushError($"[PlayerHandLoader ERROR] Cannot instantiate card '{cardId}'. CardTemplateScene is unassigned!");
+			GD.PushError("[PlayerHandLoader ERROR] Cannot instantiate card. CardTemplateScene is unassigned!");
 			return;
 		}
 
 		Node2D cardInstance = CardTemplateScene.Instantiate<Node2D>();
 		AddChild(cardInstance);
 
-		TextureRect bgTexture = cardInstance.GetNodeOrNull<TextureRect>("CardTemplate/BackgroundTexture");
-		RichTextLabel titleLabel = cardInstance.GetNodeOrNull<RichTextLabel>("CardTemplate/BackgroundTexture/CardLayout/TitleMargin/TitleLabel");
-		RichTextLabel descLabel = cardInstance.GetNodeOrNull<RichTextLabel>("CardTemplate/BackgroundTexture/CardLayout/DescMargin/DescLabel");
-		TextureRect iconTexture = cardInstance.GetNodeOrNull<TextureRect>("CardTemplate/BackgroundTexture/CardLayout/IconMargin/HBoxContainer/IconTexture");
-
-		if (bgTexture == null)
-			GD.PushWarning($"[PlayerHandLoader WARNING] 'BackgroundTexture' node missing in card template for '{cardId}'.");
-		else if (!string.IsNullOrEmpty(data.BackgroundPath))
-			bgTexture.Texture = ResourceLoader.Exists(data.BackgroundPath) ? GD.Load<Texture2D>(data.BackgroundPath) : null;
-
-		if (iconTexture == null)
-			GD.PushWarning($"[PlayerHandLoader WARNING] 'IconTexture' node missing in card template for '{cardId}'.");
-		else if (!string.IsNullOrEmpty(data.IconPath))
-			iconTexture.Texture = ResourceLoader.Exists(data.IconPath) ? GD.Load<Texture2D>(data.IconPath) : null;
-
-		if (titleLabel != null)
+		CardView cardView = cardInstance.GetNodeOrNull<CardView>(".");
+		if (cardView == null)
 		{
-			titleLabel.Text = data.Title;
-			titleLabel.AddThemeColorOverride("font_color", Colors.White);
+			GD.PushWarning($"[PlayerHandLoader WARNING] 'CardView' script not found on Card.tscn root.");
+			return;
 		}
-		else
-			GD.PushWarning($"[PlayerHandLoader WARNING] 'TitleLabel' node missing in card template for '{cardId}'.");
 
-		if (descLabel != null)
-		{
-			descLabel.Text = data.Description;
-			descLabel.AddThemeColorOverride("font_color", Colors.White);
-		}
-		else
-			GD.PushWarning($"[PlayerHandLoader WARNING] 'DescLabel' node missing in card template for '{cardId}'.");
+		cardView.Bind(data);
 
 		_handCards.Add(cardInstance);
-		GD.Print($"[PlayerHandLoader '{Name}'] Card '{cardId}' instantiated and added. Total cards: {_handCards.Count}");
+		GD.Print($"[PlayerHandLoader '{Name}'] Card '{data.Title}' instantiated and added. Total cards: {_handCards.Count}");
 	}
 
 	private void UpdateHandLayout()

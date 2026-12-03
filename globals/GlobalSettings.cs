@@ -23,6 +23,18 @@ public partial class GlobalSettings : Node
 		LoadSettings();
 	}
 
+	public override void _UnhandledInput(InputEvent @event)
+	{
+		if (@event is InputEventKey keyEvent && !keyEvent.Echo)
+		{
+			if (Settings.TryGetValue("Log Key Inputs", out Variant val) && val.AsBool())
+			{
+				string action = keyEvent.Pressed ? "Down" : "Up";
+				GD.Print($"[GlobalSettings] Key {action}: {keyEvent.Keycode} ({OS.GetKeycodeString(keyEvent.Keycode)})");
+			}
+		}
+	}
+
 	public void SetSetting(string key, Variant value)
 	{
 		if (Settings.ContainsKey(key))

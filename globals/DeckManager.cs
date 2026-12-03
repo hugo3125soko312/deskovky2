@@ -7,7 +7,7 @@ using System.Collections.Generic;
 /// Keyed by player ID so the system is ready for multiplayer (one deck per player).
 /// </summary>
 [Serializable]
-public struct PlayerDeckData
+public class PlayerDeckData
 {
 	public int PlayerId;
 	public Vector2 HandPosition;
@@ -27,11 +27,11 @@ public partial class DeckManager : Node
 	/// <summary>All player decks, keyed by player ID.</summary>
 	public readonly Dictionary<int, PlayerDeckData> Decks = new();
 
-	/// <summary>Template scene for a single card instance (instantiated per card in hand).</summary>
-	[Export] public PackedScene CardTemplateScene;
+	/// <summary>Default catalog of card data (loaded from .tres if unassigned).</summary>
+	[Export] public CardCatalog DefaultCatalog;
 
-	/// <summary>Lookup from card ID to CardDataStruct.</summary>
-	public readonly Dictionary<string, CardDataStruct> CardDatabase = new();
+	/// <summary>Lookup from card ID to CardData resource.</summary>
+	public readonly Dictionary<string, CardData> CardDatabase = new();
 
 	/// <summary>Fired whenever a deck changes (for UI refresh / network sync).</summary>
 	public event Action<int> OnDeckChanged;
@@ -41,26 +41,40 @@ public partial class DeckManager : Node
 		Instance = this;
 		GD.Print("[DeckManager] _Ready() started.");
 
-		if (CardTemplateScene == null)
+		if (DefaultCatalog == null)
 		{
-			// Try to load the Card template scene programmatically
-			CardTemplateScene = GD.Load<PackedScene>("res://scenes/GameScr/Card/Card.tscn");
-			if (CardTemplateScene != null)
-				GD.Print("[DeckManager] CardTemplateScene loaded programmatically from Card.tscn");
+			DefaultCatalog = GD.Load<CardCatalog>("res://assets/Card/default_card_catalog.tres");
+			if (DefaultCatalog != null)
+				GD.Print("[DeckManager] DefaultCatalog loaded from res://assets/Card/default_card_catalog.tres");
 			else
-				GD.PushError("[DeckManager] Failed to load CardTemplateScene from res://scenes/GameScr/Card/Card.tscn");
+				GD.PushError("[DeckManager] Failed to load DefaultCatalog from res://assets/Card/default_card_catalog.tres");
 		}
-		else
+
+		RegisterCatalog(DefaultCatalog);
+	}
+
+	/// <summary>
+	/// Register all cards from a CardCatalog into the local database.
+	/// </summary>
+	public void RegisterCatalog(CardCatalog catalog)
+	{
+		if (catalog == null) return;
+
+		foreach (CardData data in catalog.Cards)
 		{
-			GD.Print("[DeckManager] CardTemplateScene assigned via inspector.");
+			if (data == null || string.IsNullOrEmpty(data.CardId)) continue;
+			RegisterCardData(data.CardId, data);
 		}
+
+		GD.Print($"[DeckManager] Registered {CardDatabase.Count} cards from catalog.");
 	}
 
 	/// <summary>
 	/// Register card data so cards can be instantiated by ID later.
 	/// </summary>
-	public void RegisterCardData(string cardId, CardDataStruct data)
+	public void RegisterCardData(string cardId, CardData data)
 	{
+		if (data == null) return;
 		if (!CardDatabase.ContainsKey(cardId))
 			CardDatabase[cardId] = data;
 	}
@@ -275,14 +289,14 @@ public partial class DeckManager : Node
 	/// <summary>
 	/// Get card data by ID, or null if not registered.
 	/// </summary>
-	public CardDataStruct? GetCardData(string cardId)
+	public CardData GetCardData(string cardId)
 	{
-		return CardDatabase.TryGetValue(cardId, out var data) ? (CardDataStruct?)data : null;
+		return CardDatabase.TryGetValue(cardId, out var data) ? data : null;
 	}
 
 	private bool TryGetDeck(int playerId, out PlayerDeckData deck)
 	{
-		deck = default;
+		deck = null;
 		if (!Decks.TryGetValue(playerId, out PlayerDeckData found))
 		{
 			GD.PushWarning($"[DeckManager] No deck for player {playerId}.");
@@ -290,13 +304,5 @@ public partial class DeckManager : Node
 		}
 		deck = found;
 		return true;
-	}
-
-	/// <summary>
-	/// Set a deck's data (used when reassigning the struct back into the dictionary after mutation).
-	/// </summary>
-	private void SetDeck(int playerId, PlayerDeckData deck)
-	{
-		Decks[playerId] = deck;
 	}
 }

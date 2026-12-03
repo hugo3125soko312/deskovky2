@@ -1,0 +1,13 @@
+[gd_resource type="CardData" format=3 uid="uid://card_defend_1_00000003"]
+
+[ext_resource type="Script" path="res://scenes/GameScr/Card/CardData.cs" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/card_texture.jpg" id="1_bg"]
+[ext_resource type="Texture2D" path="res://assets/icon.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+card_id = "card_defend_1"
+title = "Defend"
+description = "Gain 5 block."
+background_texture = ExtResource("1_bg")
+icon_texture = ExtResource("2_icon")

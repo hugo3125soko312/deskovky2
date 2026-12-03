@@ -5,8 +5,9 @@ using System.Collections.Generic;
 /// <summary>
 /// Holds the per-player state: money, souls, HP, owned/equipped items, and death penalty logic.
 /// Each player in the game (local now, networked in the future) has their own PlayerState instance.
+/// This is a plain C# model (no Node / SceneTree lifetime) so it can be owned directly by GameManager.
 /// </summary>
-public partial class PlayerState : Node
+public class PlayerState
 {
 	/// <summary>Unique identifier for this player (local = 0 initially, network ID later).</summary>
 	public int PlayerId { get; set; }
@@ -26,11 +27,13 @@ public partial class PlayerState : Node
 	/// <summary>Maximum health points.</summary>
 	public int MaxHP { get; private set; }
 
-	/// <summary>IDs of items the player owns.</summary>
-	public readonly List<string> OwnedItemIds = new();
+	private readonly List<string> _ownedItemIds = new();
+	/// <summary>IDs of items the player owns (read-only).</summary>
+	public IReadOnlyList<string> OwnedItemIds => _ownedItemIds;
 
-	/// <summary>IDs of items currently equipped.</summary>
-	public readonly List<string> EquippedItemIds = new();
+	private readonly List<string> _equippedItemIds = new();
+	/// <summary>IDs of items currently equipped (read-only).</summary>
+	public IReadOnlyList<string> EquippedItemIds => _equippedItemIds;
 
 	/// <summary>Whether the player is currently dead (awaiting respawn/penalty application).</summary>
 	public bool IsDead { get; private set; }
@@ -43,8 +46,6 @@ public partial class PlayerState : Node
 	public event Action<int, int> OnHpChanged; // current, max
 	/// <summary>Fired when the player dies.</summary>
 	public event Action OnDied;
-	/// <summary>Fired when the win condition (4 souls) is reached.</summary>
-	public event Action OnWon;
 
 	public void Initialize(string characterId, int startingMoney, int startingHp)
 	{
@@ -54,8 +55,8 @@ public partial class PlayerState : Node
 		HP = startingHp;
 		Souls = 0;
 		IsDead = false;
-		OwnedItemIds.Clear();
-		EquippedItemIds.Clear();
+		_ownedItemIds.Clear();
+		_equippedItemIds.Clear();
 
 		GD.Print($"[PlayerState PlayerId={PlayerId}] Initialize(characterId={characterId}, money={startingMoney}, hp={startingHp})");
 		OnMoneyChanged?.Invoke(Money);
@@ -111,7 +112,7 @@ public partial class PlayerState : Node
 		if (Souls >= 4)
 		{
 			GD.Print($"[PlayerState PlayerId={PlayerId}] WIN CONDITION REACHED - {Souls} souls!");
-			OnWon?.Invoke();
+			// OnWon removed: GameManager.CheckWinCondition handles win detection via OnSoulsChanged.
 		}
 	}
 
@@ -145,10 +146,10 @@ public partial class PlayerState : Node
 			GD.Print($"[PlayerState PlayerId={PlayerId}] AddItem({itemId}) - ignored, player is dead.");
 			return;
 		}
-		if (!OwnedItemIds.Contains(itemId))
+		if (!_ownedItemIds.Contains(itemId))
 		{
-			OwnedItemIds.Add(itemId);
-			GD.Print($"[PlayerState PlayerId={PlayerId}] AddItem({itemId}) - owned items: {string.Join(", ", OwnedItemIds)}");
+			_ownedItemIds.Add(itemId);
+			GD.Print($"[PlayerState PlayerId={PlayerId}] AddItem({itemId}) - owned items: {string.Join(", ", _ownedItemIds)}");
 		}
 	}
 
@@ -159,9 +160,9 @@ public partial class PlayerState : Node
 			GD.Print($"[PlayerState PlayerId={PlayerId}] RemoveItem({itemId}) - ignored, player is dead.");
 			return false;
 		}
-		bool removed = OwnedItemIds.Remove(itemId);
+		bool removed = _ownedItemIds.Remove(itemId);
 		if (removed)
-			GD.Print($"[PlayerState PlayerId={PlayerId}] RemoveItem({itemId}) - removed. owned items: {string.Join(", ", OwnedItemIds)}");
+			GD.Print($"[PlayerState PlayerId={PlayerId}] RemoveItem({itemId}) - removed. owned items: {string.Join(", ", _ownedItemIds)}");
 		else
 			GD.Print($"[PlayerState PlayerId={PlayerId}] RemoveItem({itemId}) - item not owned.");
 		return removed;
@@ -169,18 +170,18 @@ public partial class PlayerState : Node
 
 	public void EquipItem(string itemId)
 	{
-		if (IsDead || !OwnedItemIds.Contains(itemId)) return;
-		if (!EquippedItemIds.Contains(itemId))
+		if (IsDead || !_ownedItemIds.Contains(itemId)) return;
+		if (!_equippedItemIds.Contains(itemId))
 		{
-			EquippedItemIds.Add(itemId);
-			GD.Print($"[PlayerState PlayerId={PlayerId}] EquipItem({itemId}) - equipped items: {string.Join(", ", EquippedItemIds)}");
+			_equippedItemIds.Add(itemId);
+			GD.Print($"[PlayerState PlayerId={PlayerId}] EquipItem({itemId}) - equipped items: {string.Join(", ", _equippedItemIds)}");
 		}
 	}
 
 	public void UnequipItem(string itemId)
 	{
 		if (IsDead) return;
-		EquippedItemIds.Remove(itemId);
+		_equippedItemIds.Remove(itemId);
 		GD.Print($"[PlayerState PlayerId={PlayerId}] UnequipItem({itemId})");
 	}
 
@@ -204,7 +205,7 @@ public partial class PlayerState : Node
 		// Lose a random non-unique owned item, if any exist
 		var rng = new Random();
 		var losableItems = new List<string>();
-		foreach (var id in OwnedItemIds)
+		foreach (var id in _ownedItemIds)
 		{
 			if (uniqueItemIds == null || !uniqueItemIds.Contains(id))
 				losableItems.Add(id);
@@ -214,7 +215,7 @@ public partial class PlayerState : Node
 		{
 			string itemToLose = losableItems[rng.Next(losableItems.Count)];
 			RemoveItem(itemToLose);
-			EquippedItemIds.Remove(itemToLose);
+			_equippedItemIds.Remove(itemToLose);
 			GD.Print($"[PlayerState PlayerId={PlayerId}] Death penalty: lost item '{itemToLose}'");
 		}
 		else
