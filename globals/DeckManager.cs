@@ -27,9 +27,6 @@ public partial class DeckManager : Node
 	/// <summary>All player decks, keyed by player ID.</summary>
 	public readonly Dictionary<int, PlayerDeckData> Decks = new();
 
-	/// <summary>Template scene for a single card instance (instantiated per card in hand).</summary>
-	[Export] public PackedScene CardTemplateScene;
-
 	/// <summary>Default catalog of card data (loaded from .tres if unassigned).</summary>
 	[Export] public CardCatalog DefaultCatalog;
 
@@ -43,15 +40,6 @@ public partial class DeckManager : Node
 	{
 		Instance = this;
 		GD.Print("[DeckManager] _Ready() started.");
-
-		if (CardTemplateScene == null)
-		{
-			GD.PushWarning("[DeckManager] CardTemplateScene is NOT assigned. Assign Card.tscn on this autoload node.");
-		}
-		else
-		{
-			GD.Print("[DeckManager] CardTemplateScene assigned via inspector.");
-		}
 
 		if (DefaultCatalog == null)
 		{
