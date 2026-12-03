@@ -5,14 +5,16 @@
 [ext_resource type="PackedScene" uid="uid://bsl4k4fhf421i" path="res://scenes/GameScr/Card/Card.tscn" id="3_kpp0w"]
 [ext_resource type="Script" path="res://scenes/GameScr/GameNode.cs" id="4_qwerty"]
 [ext_resource type="PackedScene" path="res://scenes/GameScr/PlayerBoard/PlayerBoard.tscn" id="5_pb"]
+[ext_resource type="PackedScene" path="res://scenes/GameScr/GameHUD.tscn" id="7_hud"]
 [ext_resource type="PackedScene" uid="uid://crf4otf8lh0fd" path="res://scenes/GameScr/PlayerBoard/EscapeMenu/EscapeMenu.tscn" id="6_escape"]
 
-[node name="GameNode" type="Node2D" unique_id=1195241168 node_paths=PackedStringArray("_seatMarkers", "_handLoaders", "_boards", "_camera")]
+[node name="GameNode" type="Node2D" unique_id=1195241168 node_paths=PackedStringArray("_seatMarkers", "_handLoaders", "_boards", "_camera", "_hud")]
 script = ExtResource("4_qwerty")
 _seatMarkers = [NodePath("PlayerSeats/Seat_P0"), NodePath("PlayerSeats/Seat_P1"), NodePath("PlayerSeats/Seat_P2"), NodePath("PlayerSeats/Seat_P3")]
 _handLoaders = [NodePath("PlayerHandGroup_P0"), NodePath("PlayerHandGroup_P1"), NodePath("PlayerHandGroup_P2"), NodePath("PlayerHandGroup_P3")]
 _boards = [NodePath("UILayer/PlayerBoard_P0"), NodePath("UILayer/PlayerBoard_P1"), NodePath("UILayer/PlayerBoard_P2"), NodePath("UILayer/PlayerBoard_P3")]
 _camera = NodePath("Camera2D")
+_hud = NodePath("UILayer/GameHUD")
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=800100001]
 position = Vector2(960, 540)
@@ -67,9 +69,9 @@ layer = 10
 [node name="PlayerBoard_P0" instance=ExtResource("5_pb") parent="UILayer" unique_id=900100100]
 layout_mode = 3
 anchors_preset = 0
-offset_left = 300.0
+offset_left = 40.0
 offset_top = 820.0
-offset_right = 900.0
+offset_right = 640.0
 offset_bottom = 1060.0
 
 [node name="PlayerBoard_P1" instance=ExtResource("5_pb") parent="UILayer" unique_id=900100101]
@@ -97,5 +99,7 @@ offset_top = 400.0
 offset_right = 620.0
 offset_bottom = 640.0
 rotation = 1.5707964
+
+[node name="GameHUD" instance=ExtResource("7_hud") parent="UILayer" unique_id=800100100]
 
 [node name="EscapeMenu" parent="." unique_id=800100003 instance=ExtResource("6_escape")]

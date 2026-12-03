@@ -26,12 +26,30 @@ public partial class PlayerHandLoader : Node2D
 	private int _playerId = -1;
 	private readonly List<Node2D> _handCards = new();
 
+	/// <summary>Raised when a card in this hand is played (only for this loader's player on their turn).</summary>
+	public event Action<int, int, CardData> CardPlayed;
+
 	public override void _ExitTree()
 	{
 		if (DeckManager.Instance != null && _playerId != -1)
 		{
 			DeckManager.Instance.OnDeckChanged -= _OnDeckChanged;
 		}
+
+		// Unsubscribe from all card click events to avoid dangling references after scene change
+		foreach (var card in _handCards)
+		{
+			if (IsInstanceValid(card))
+			{
+				var cardView = card.GetNodeOrNull<CardView>(".");
+				if (cardView != null)
+				{
+					cardView.CardClicked -= _OnCardClicked;
+				}
+			}
+		}
+		CardPlayed = null;
+
 		base._ExitTree();
 	}
 
@@ -143,6 +161,8 @@ public partial class PlayerHandLoader : Node2D
 			}
 		}
 
+		UpdateHandLayout();
+
 		GD.Print($"[PlayerHandLoader '{Name}'] SyncFromDeckManager(playerId={_playerId}) - {_handCards.Count} cards synced.");
 	}
 
@@ -215,8 +235,26 @@ public partial class PlayerHandLoader : Node2D
 
 		cardView.Bind(data);
 
+		// Assign hand index and wire click handling
+		cardView.HandIndex = _handCards.Count;
+		cardView.CardClicked += _OnCardClicked;
+
 		_handCards.Add(cardInstance);
 		GD.Print($"[PlayerHandLoader '{Name}'] Card '{data.Title}' instantiated and added. Total cards: {_handCards.Count}");
+	}
+
+	private void _OnCardClicked(CardView cardView)
+	{
+		// Only the current player may play cards, and only when no local menu is open
+		if (GameManager.Instance == null)
+			return;
+		if (_playerId != GameManager.Instance.CurrentPlayerIndex)
+			return;
+		if (GameManager.Instance.IsLocalMenuOpen)
+			return;
+
+		GD.Print($"[PlayerHandLoader '{Name}'] CardPlayed: player={_playerId}, handIndex={cardView.HandIndex}, card={cardView.BoundCard?.CardId ?? "null"}");
+		CardPlayed?.Invoke(_playerId, cardView.HandIndex, cardView.BoundCard);
 	}
 
 	private void UpdateHandLayout()

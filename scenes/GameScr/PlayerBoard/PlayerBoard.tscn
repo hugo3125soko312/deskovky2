@@ -22,6 +22,15 @@ _soulDot2 = NodePath("Panel/SoulIndicator/SoulDot2")
 _soulDot3 = NodePath("Panel/SoulIndicator/SoulDot3")
 _currentPlayerHighlight = NodePath("Panel/CurrentPlayerHighlight")
 
+[node name="Background" type="ColorRect" parent="." unique_id=900100050]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.08, 0.09, 0.13, 0.88)
+
 [node name="Panel" type="TextureRect" parent="." unique_id=900100002]
 layout_mode = 1
 anchors_preset = 15
@@ -30,7 +39,16 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 expand_mode = 1
-modulate = Color(0.15, 0.15, 0.2, 0.85)
+modulate = Color(1, 1, 1, 1)
+
+[node name="CurrentPlayerHighlight" type="ColorRect" parent="Panel" unique_id=900100014]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(1, 0.8, 0.2, 0.35)
 
 [node name="CharacterName" type="Label" parent="Panel" unique_id=900100003]
 layout_mode = 2
@@ -55,7 +73,7 @@ theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 8
 theme_override_constants/margin_bottom = 8
 
-[node name="MainItemStack" type="VBoxContainer" parent="MainItem" unique_id=900100015]
+[node name="MainItemStack" type="VBoxContainer" parent="Panel/MainItem" unique_id=900100015]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -63,13 +81,13 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="MainItemLabel" type="Label" parent="MainItem/MainItemStack" unique_id=900100006]
+[node name="MainItemLabel" type="Label" parent="Panel/MainItem/MainItemStack" unique_id=900100006]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 text = "main item"
 
-[node name="Icon" type="TextureRect" parent="MainItem/MainItemStack" unique_id=900100007]
+[node name="Icon" type="TextureRect" parent="Panel/MainItem/MainItemStack" unique_id=900100007]
 layout_mode = 2
 custom_minimum_size = Vector2(184, 122)
 expand_mode = 1
@@ -85,36 +103,27 @@ text = "HP: 0/0\nMoney: 0\nSouls: 0/4"
 
 [node name="SoulIndicator" type="HBoxContainer" parent="Panel" unique_id=900100009]
 layout_mode = 2
-position = Vector2(20, 240)
+position = Vector2(20, 200)
 size_flags_horizontal = 1
 alignment = 0
 separation = 12
 
-[node name="SoulDot0" type="TextureRect" parent="SoulIndicator" unique_id=900100010]
+[node name="SoulDot0" type="TextureRect" parent="Panel/SoulIndicator" unique_id=900100010]
 custom_minimum_size = Vector2(24, 24)
 expand_mode = 1
 modulate = Color(1, 1, 1, 0.25)
 
-[node name="SoulDot1" type="TextureRect" parent="SoulIndicator" unique_id=900100011]
+[node name="SoulDot1" type="TextureRect" parent="Panel/SoulIndicator" unique_id=900100011]
 custom_minimum_size = Vector2(24, 24)
 expand_mode = 1
 modulate = Color(1, 1, 1, 0.25)
 
-[node name="SoulDot2" type="TextureRect" parent="SoulIndicator" unique_id=900100012]
+[node name="SoulDot2" type="TextureRect" parent="Panel/SoulIndicator" unique_id=900100012]
 custom_minimum_size = Vector2(24, 24)
 expand_mode = 1
 modulate = Color(1, 1, 1, 0.25)
 
-[node name="SoulDot3" type="TextureRect" parent="SoulIndicator" unique_id=900100013]
+[node name="SoulDot3" type="TextureRect" parent="Panel/SoulIndicator" unique_id=900100013]
 custom_minimum_size = Vector2(24, 24)
 expand_mode = 1
 modulate = Color(1, 1, 1, 0.25)
-
-[node name="CurrentPlayerHighlight" type="ColorRect" parent="Panel" unique_id=900100014]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(1, 0.8, 0.2, 0.35)

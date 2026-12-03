@@ -28,9 +28,39 @@ public partial class GameNode : Node2D
 	[Export] private PlayerBoard[] _boards;
 	[Export] private Camera2D _camera;
 
+	/// <summary>Optional HUD instance, wired in Game.tscn.</summary>
+	[Export] private GameHUD _hud;
+
 	private readonly PlayerState[] _playerStates = new PlayerState[4];
 
 	private Tween _cameraTween;
+
+	// --- Minimal active encounter (single rotating monster) ---
+	public class Monster
+	{
+		public string Id;
+		public string Name;
+		public int MaxHP;
+		public int HP;
+		public int SoulReward;
+		public int MoneyReward;
+		public int AttackDamage;
+	}
+
+	private Monster _activeMonster;
+	private int _monsterIdCounter;
+	private int _currentTurnBlock; // block granted to current player this turn (reset on End Turn)
+
+	/// <summary>Currently active monster, or null when no encounter is active.</summary>
+	public Monster ActiveMonster => _activeMonster;
+
+	/// <summary>Block granted to the current player this turn (reset on End Turn).</summary>
+	public int CurrentTurnBlock => _currentTurnBlock;
+
+	private const int StartingMonsterHP = 12;
+	private const int MonsterAttackDamage = 3;
+	private const int MonsterDefeatSouls = 1;
+	private const int MonsterDefeatMoney = 5;
 
 	public override void _Ready()
 	{
@@ -102,6 +132,9 @@ public partial class GameNode : Node2D
 				_handLoaders[i].BindPlayer(i);
 				// Hide hand loaders for slots beyond PlayerCount
 				_handLoaders[i].Visible = true;
+
+				// Wire card play handling for this player's hand
+				_handLoaders[i].CardPlayed += _OnCardPlayed;
 			}
 		}
 
@@ -123,9 +156,24 @@ public partial class GameNode : Node2D
 		// Spawn starting cards through DeckManager (drives PlayerHandLoader views via OnDeckChanged)
 		_SpawnStartingCards();
 
+		// Start the first encounter
+		_SpawnMonster();
+
 		// Initial camera focus (snap immediately on first ready)
 		_OnCurrentPlayerChanged(0);
 		_ApplyCameraView(GameManager.Instance.IsDeckView, snapImmediate: true);
+
+		// Initialize HUD and wire its buttons
+		if (_hud != null)
+		{
+			_hud.Initialize(_playerStates, this);
+			_hud.OnDrawCard += _OnHudDrawCard;
+			_hud.OnEndTurn += _OnHudEndTurn;
+			_hud.OnToggleCamera += _OnHudToggleCamera;
+			_hud.OnBackToMenu += _OnHudBackToMenu;
+			_hud.OnPlayAgain += _OnHudPlayAgain;
+			_UpdateHud();
+		}
 
 		GD.Print("[GameNode] _Ready() complete.");
 	}
@@ -173,8 +221,12 @@ public partial class GameNode : Node2D
 
 			GD.Print($"[GameNode] Spawning starting cards for player {i} via DeckManager");
 
-			// Populate starting cards through DeckManager (data layer)
-			deckManager.AddCardsToDrawPile(i, "card_strike_1", "card_defend_1", "card_heal");
+			// Populate starting draw pile with all 6 cards, shuffle, then draw 3.
+			deckManager.AddCardsToDrawPile(i,
+				"card_strike_1", "card_strike_2",
+				"card_defend_1", "card_defend_2",
+				"card_heal", "card_fireball");
+			deckManager.ShuffleDrawPile(i);
 
 			// Draw 3 cards into the hand (triggers OnDeckChanged -> PlayerHandLoader sync)
 			for (int draw = 0; draw < 3; draw++)
@@ -185,10 +237,212 @@ public partial class GameNode : Node2D
 					GD.Print($"[GameNode]   Player {i} draw pile empty after {draw} cards.");
 					break;
 				}
-				GD.Print($"[GameNode]   Player {i} drew card: {cardId}");
+		GD.Print($"[GameNode]   Player {i} drew card: {cardId}");
+				}
 			}
 		}
-	}
+
+		/// <summary>
+		/// Spawn (or respawn) the active monster for the current encounter.
+		/// </summary>
+		private void _SpawnMonster()
+		{
+			var monster = new Monster
+			{
+				Id = $"monster_{++_monsterIdCounter}",
+				Name = "Goblin",
+				MaxHP = StartingMonsterHP,
+				HP = StartingMonsterHP,
+				SoulReward = MonsterDefeatSouls,
+				MoneyReward = MonsterDefeatMoney,
+				AttackDamage = MonsterAttackDamage,
+			};
+			_activeMonster = monster;
+			GD.Print($"[GameNode] Spawned {monster.Name} (HP={monster.HP}/{monster.MaxHP}, reward={monster.SoulReward} soul / {monster.MoneyReward} money).");
+		}
+
+		/// <summary>
+		/// Handle a card played from a hand loader: apply stats, discard the card, and resolve the encounter.
+		/// Called only when it is this loader's player's turn and no menu is open (guarded in PlayerHandLoader).
+		/// </summary>
+		private void _OnCardPlayed(int playerId, int handIndex, CardData data)
+		{
+			if (data == null)
+			{
+				GD.PushWarning("[GameNode] _OnCardPlayed called with null CardData.");
+				return;
+			}
+
+			var state = _playerStates.Length > playerId ? _playerStates[playerId] : null;
+			if (state == null)
+			{
+				GD.PushWarning($"[GameNode] _OnCardPlayed: no PlayerState for player {playerId}.");
+				return;
+			}
+
+			// Apply block to current turn shield
+			if (data.Block > 0)
+			{
+				_currentTurnBlock += data.Block;
+				GD.Print($"[GameNode] Player {playerId} gained {data.Block} block (turn block now {_currentTurnBlock}).");
+			}
+
+			// Apply healing
+			if (data.HealAmount > 0)
+			{
+				state.Heal(data.HealAmount);
+				GD.Print($"[GameNode] Player {playerId} healed {data.HealAmount} HP (now {state.HP}/{state.MaxHP}).");
+			}
+
+			// Apply damage to the active monster
+			if (data.Damage > 0 && _activeMonster != null)
+			{
+				_activeMonster.HP -= data.Damage;
+				GD.Print($"[GameNode] Player {playerId} dealt {data.Damage} damage to {_activeMonster.Name} (HP={_activeMonster.HP}/{_activeMonster.MaxHP}).");
+
+				if (_activeMonster.HP <= 0)
+				{
+					_OnMonsterDefeated(playerId);
+				}
+			}
+
+			// Discard the played card from hand
+			var deckManager = DeckManager.Instance;
+			if (deckManager != null)
+			{
+				deckManager.DiscardFromHand(playerId, handIndex);
+				GD.Print($"[GameNode] Discarded card {data.CardId} from player {playerId} hand index {handIndex}.");
+			}
+
+			// Update HUD if present
+			_UpdateHud();
+		}
+
+		/// <summary>
+		/// Called when the active monster is defeated: grant rewards and spawn a new monster.
+		/// </summary>
+		private void _OnMonsterDefeated(int playerId)
+		{
+			var state = _playerStates.Length > playerId ? _playerStates[playerId] : null;
+			if (state != null)
+			{
+				state.AddSoul(_activeMonster.SoulReward);
+				state.AddMoney(_activeMonster.MoneyReward);
+				GD.Print($"[GameNode] {_activeMonster.Name} defeated! Player {playerId} gained {_activeMonster.SoulReward} soul (now {state.Souls}) and {_activeMonster.MoneyReward} money (now {state.Money}).");
+			}
+
+			// Respawn a fresh monster (rotating encounter)
+			_SpawnMonster();
+			_UpdateHud();
+		}
+
+		/// <summary>
+		/// Resolve the monster's turn: if alive, the monster hits the current player for AttackDamage,
+		/// reduced by the player's current turn block. Called by End Turn.
+		/// </summary>
+		private void _ResolveMonsterTurn()
+		{
+			if (_activeMonster == null || _activeMonster.HP <= 0)
+				return;
+
+			int currentPlayer = GameManager.Instance.CurrentPlayerIndex;
+			var state = _playerStates.Length > currentPlayer ? _playerStates[currentPlayer] : null;
+			if (state == null)
+				return;
+
+			int incoming = _activeMonster.AttackDamage;
+			int blocked = Math.Min(incoming, _currentTurnBlock);
+			_currentTurnBlock -= blocked;
+			int actualDamage = incoming - blocked;
+
+			GD.Print($"[GameNode] {_activeMonster.Name} attacks player {currentPlayer} for {incoming} (blocked {blocked}, actual {actualDamage}).");
+
+			if (actualDamage > 0)
+			{
+				state.TakeDamage(actualDamage);
+			}
+
+			_UpdateHud();
+		}
+
+		/// <summary>Refresh all HUD stat labels from current game state.</summary>
+		private void _UpdateHud()
+		{
+			if (_hud == null) return;
+
+			int current = GameManager.Instance.CurrentPlayerIndex;
+			var state = _playerStates.Length > current ? _playerStates[current] : null;
+
+			_hud.SetTurnInfo(
+				GameManager.Instance.Phase.ToString(),
+				state != null ? $"Player {current}" : "—",
+				state != null ? state.HP : 0,
+				state != null ? state.MaxHP : 0,
+				state != null ? state.Money : 0,
+				state != null ? state.Souls : 0,
+				_currentTurnBlock,
+				_activeMonster != null ? $"{_activeMonster.Name} ({_activeMonster.HP}/{_activeMonster.MaxHP})" : "None"
+			);
+
+			if (DeckManager.Instance != null)
+			{
+				int draw = DeckManager.Instance.Decks.TryGetValue(current, out var deck) ? deck.DrawPile.Count : 0;
+				int hand = DeckManager.Instance.Decks.TryGetValue(current, out var d2) ? d2.HandCardIds.Count : 0;
+				int discard = DeckManager.Instance.Decks.TryGetValue(current, out var d3) ? d3.DiscardPile.Count : 0;
+				_hud.SetPileCounts(draw, hand, discard);
+			}
+
+			// Enable/disable play controls based on game state
+			bool gameOver = GameManager.Instance.Phase == TurnPhase.GameOver;
+			_hud.SetPlayEnabled(!gameOver);
+		}
+
+		/// <summary>HUD: Draw Card button.</summary>
+		private void _OnHudDrawCard()
+		{
+			if (GameManager.Instance.Phase == TurnPhase.GameOver) return;
+			int current = GameManager.Instance.CurrentPlayerIndex;
+			var deckManager = DeckManager.Instance;
+			if (deckManager == null) return;
+			string cardId = deckManager.DrawFromDeck(current);
+			GD.Print($"[GameNode] HUD Draw Card -> player {current} drew {cardId ?? "none"}");
+			_UpdateHud();
+		}
+
+		/// <summary>HUD: End Turn button.</summary>
+		private void _OnHudEndTurn()
+		{
+			if (GameManager.Instance.Phase == TurnPhase.GameOver) return;
+			_ResolveMonsterTurn();
+			GameManager.Instance.NextTurn();
+			_currentTurnBlock = 0;
+			_UpdateHud();
+		}
+
+		/// <summary>HUD: Camera View (C) button.</summary>
+		private void _OnHudToggleCamera()
+		{
+			GameManager.Instance.ToggleCameraView();
+		}
+
+		/// <summary>HUD: Back to Menu button.</summary>
+		private void _OnHudBackToMenu()
+		{
+			GameManager.Instance.ClearPauseVotes();
+			GameManager.Instance.ResetSession();
+			GetTree().ChangeSceneToFile("res://scenes/MainMenuScr/MainMenuScene.tscn");
+		}
+
+		/// <summary>HUD: Play Again button.</summary>
+		private void _OnHudPlayAgain()
+		{
+			GameManager.Instance.ClearPauseVotes();
+			GameManager.Instance.ResetSession();
+			_SpawnMonster();
+			_currentTurnBlock = 0;
+			_UpdateHud();
+			GD.Print("[GameNode] Play Again - session reset and new encounter started.");
+		}
 
 	private void _OnCurrentPlayerChanged(int index)
 	{
@@ -324,6 +578,8 @@ public partial class GameNode : Node2D
 	private void _OnPlayerWon(int playerIndex)
 	{
 		GD.Print($"[GameNode] EVENT: PLAYER {playerIndex} WINS!");
+		if (_hud != null) _hud.ShowWinOverlay(playerIndex);
+		_UpdateHud();
 	}
 
 	private void _OnPhaseChanged(TurnPhase phase)

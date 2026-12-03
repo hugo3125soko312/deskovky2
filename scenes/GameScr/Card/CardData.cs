@@ -1,5 +1,4 @@
 using Godot;
-using System.Collections.Generic;
 
 /// <summary>
 /// Data for a single card. A [GlobalClass] Resource so individual card assets
@@ -13,40 +12,13 @@ public partial class CardData : Resource
 	[Export(PropertyHint.MultilineText)] public string Description { get; set; } = "";
 	[Export] public Texture2D BackgroundTexture { get; set; }
 	[Export] public Texture2D IconTexture { get; set; }
-}
 
-/// <summary>
-/// Catalog of CardData entries with an O(1) lookup by card ID.
-/// Authored as a .tres asset referencing all CardData resources.
-/// </summary>
-[GlobalClass]
-public partial class CardCatalog : Resource
-{
-	[Export] public Godot.Collections.Array<CardData> Cards { get; set; } = new();
-
-	private Dictionary<string, CardData> _lookup;
-
-	/// <summary>
-	/// Try to get a CardData by its CardId. Returns false if not found.
-	/// </summary>
-	public bool TryGetCard(string cardId, out CardData card)
-	{
-		EnsureLookup();
-		return _lookup.TryGetValue(cardId, out card);
-	}
-
-	private void EnsureLookup()
-	{
-		if (_lookup == null)
-		{
-			_lookup = new Dictionary<string, CardData>();
-			foreach (CardData data in Cards)
-			{
-				if (data != null && !string.IsNullOrEmpty(data.CardId))
-				{
-					_lookup[data.CardId] = data;
-				}
-			}
-		}
-	}
+	/// <summary>Damage dealt to the active monster when played (default 0).</summary>
+	[Export] public int Damage { get; set; }
+	/// <summary>Block granted to the current player for this turn when played (default 0).</summary>
+	[Export] public int Block { get; set; }
+	/// <summary>HP restored to the current player when played (default 0).</summary>
+	[Export] public int HealAmount { get; set; }
+	/// <summary>Souls granted when the card defeats the active monster (default 0).</summary>
+	[Export] public int SoulReward { get; set; }
 }

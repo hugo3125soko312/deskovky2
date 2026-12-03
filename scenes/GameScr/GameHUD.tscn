@@ -1,0 +1,186 @@
+[gd_scene format=3 uid="uid://cuewh2pxufono"]
+
+[ext_resource type="Script" path="res://scenes/GameScr/GameHUD.cs" id="1_hud"]
+
+[node name="GameHUD" type="Control" unique_id=800100100]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+script = ExtResource("1_hud")
+mouse_filter = 2
+
+[node name="TopBar" type="Control" parent="." unique_id=800100101]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+grow_horizontal = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+position = Vector2(20, 20)
+
+[node name="TurnPhaseLabel" type="Label" parent="TopBar" unique_id=800100102]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "Phase: Idle"
+mouse_filter = 2
+
+[node name="CurrentPlayerLabel" type="Label" parent="TopBar" unique_id=800100103]
+layout_mode = 2
+position = Vector2(300, 0)
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "Current: —"
+mouse_filter = 2
+
+[node name="StatsPanel" type="Control" parent="." unique_id=800100104]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+grow_horizontal = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+position = Vector2(20, 60)
+
+[node name="HPLabel" type="Label" parent="StatsPanel" unique_id=800100105]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "HP: 10/10"
+mouse_filter = 2
+
+[node name="MoneyLabel" type="Label" parent="StatsPanel" unique_id=800100106]
+layout_mode = 2
+position = Vector2(180, 0)
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "Money: 20"
+mouse_filter = 2
+
+[node name="SoulsLabel" type="Label" parent="StatsPanel" unique_id=800100107]
+layout_mode = 2
+position = Vector2(340, 0)
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "Souls: 0/4"
+mouse_filter = 2
+
+[node name="BlockLabel" type="Label" parent="StatsPanel" unique_id=800100108]
+layout_mode = 2
+position = Vector2(480, 0)
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "Block: 0"
+mouse_filter = 2
+
+[node name="MonsterLabel" type="Label" parent="StatsPanel" unique_id=800100109]
+layout_mode = 2
+position = Vector2(640, 0)
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "Monster: None"
+mouse_filter = 2
+
+[node name="PileBar" type="Control" parent="." unique_id=800100110]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+grow_horizontal = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+position = Vector2(20, 100)
+
+[node name="DrawCountLabel" type="Label" parent="PileBar" unique_id=800100111]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "Draw: 0"
+mouse_filter = 2
+
+[node name="HandCountLabel" type="Label" parent="PileBar" unique_id=800100112]
+layout_mode = 2
+position = Vector2(140, 0)
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "Hand: 0"
+mouse_filter = 2
+
+[node name="DiscardCountLabel" type="Label" parent="PileBar" unique_id=800100113]
+layout_mode = 2
+position = Vector2(280, 0)
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "Discard: 0"
+mouse_filter = 2
+
+[node name="ButtonBar" type="Control" parent="." unique_id=800100114]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+grow_horizontal = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+position = Vector2(20, 140)
+
+[node name="DrawCardButton" type="Button" parent="ButtonBar" unique_id=800100115]
+layout_mode = 2
+size = Vector2(150, 40)
+text = "Draw Card"
+mouse_filter = 0
+
+[node name="EndTurnButton" type="Button" parent="ButtonBar" unique_id=800100116]
+layout_mode = 2
+position = Vector2(160, 0)
+size = Vector2(150, 40)
+text = "End Turn"
+mouse_filter = 0
+
+[node name="CameraToggleButton" type="Button" parent="ButtonBar" unique_id=800100117]
+layout_mode = 2
+position = Vector2(320, 0)
+size = Vector2(180, 40)
+text = "Camera View (C)"
+mouse_filter = 0
+
+[node name="WinOverlay" type="PanelContainer" parent="." unique_id=800100118]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 0
+visible = false
+
+[node name="WinMessageLabel" type="Label" parent="WinOverlay" unique_id=800100119]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 32
+theme_override_colors/font_color = Color(1, 0.8, 0.2, 1)
+text = "Player X wins!"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="BackToMenuButton" type="Button" parent="WinOverlay" unique_id=800100120]
+layout_mode = 2
+position = Vector2(400, 300)
+size = Vector2(180, 40)
+text = "Back to Menu"
+mouse_filter = 0
+
+[node name="PlayAgainButton" type="Button" parent="WinOverlay" unique_id=800100121]
+layout_mode = 2
+position = Vector2(600, 300)
+size = Vector2(180, 40)
+text = "Play Again"
+mouse_filter = 0

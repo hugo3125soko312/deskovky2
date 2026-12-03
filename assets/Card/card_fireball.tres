@@ -1,4 +1,4 @@
-[gd_resource type="CardData" format=3 uid="uid://card_fireball_00000006"]
+[gd_resource type="Resource" script_class="CardData" format=3 uid="uid://card_fireball_00000006"]
 
 [ext_resource type="Script" path="res://scenes/GameScr/Card/CardData.cs" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/card_texture.jpg" id="1_bg"]
@@ -6,8 +6,9 @@
 
 [resource]
 script = ExtResource("1_script")
-card_id = "card_fireball"
-title = "Fireball"
-description = "Deal 12 damage to all enemies."
-background_texture = ExtResource("1_bg")
-icon_texture = ExtResource("2_icon")
+CardId = "card_fireball"
+Title = "Fireball"
+Description = "Deal 12 damage to all enemies."
+BackgroundTexture = ExtResource("1_bg")
+IconTexture = ExtResource("2_icon")
+Damage = 12
