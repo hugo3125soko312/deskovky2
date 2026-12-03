@@ -1,3 +1,6 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# Godot AI plugin (vendored third-party tooling, installed per-machine)
+/addons/
