@@ -49,6 +49,9 @@ public partial class GameNode : Node2D
 	/// <summary>Optional HUD instance, wired in Game.tscn.</summary>
 	[Export] private GameHUD _hud;
 
+	/// <summary>Singleton instance for cross-system access (e.g., from GameManager serialization).</summary>
+	public static GameNode Instance { get; private set; }
+
 	// Hotseat seat switching
 	private int _selectedTargetPlayerId = -1;
 	private int _lastLocalPlayerId = 0;
@@ -103,9 +106,19 @@ public partial class GameNode : Node2D
 			GD.PushError($"[GameNode] Invalid GameRulesConfig: {err}");
 		}
 
+		// Determine PlayerCount from GameManager (set by PlayModeLobby or hotseat)
+		if (GameManager.Instance != null && GameManager.Instance.PendingPlayerCount > 0)
+		{
+			PlayerCount = GameManager.Instance.PendingPlayerCount;
+			GD.Print($"[GameNode] Using PendingPlayerCount from GameManager: {PlayerCount}");
+		}
+
 		// Clamp PlayerCount using rules
 		PlayerCount = Rules.ClampPlayerCount(PlayerCount);
 		if (PlayerCount == 0) PlayerCount = Rules.DefaultPlayerCount;
+
+		// Set singleton instance
+		Instance = this;
 
 		// Validate autoloads
 		if (GameManager.Instance == null)
@@ -152,6 +165,13 @@ public partial class GameNode : Node2D
 		// Assign rules to GameManager for action validation
 		GameManager.Instance.Rules = Rules;
 
+		// Apply deterministic seed from NetworkManager if in multiplayer
+		if (GameManager.Instance.IsMultiplayer && NetworkManager.Instance != null)
+		{
+			DeckManager.Instance.SetRandomSeed(NetworkManager.Instance.SharedSeed);
+			GD.Print($"[GameNode] Applied SharedSeed={NetworkManager.Instance.SharedSeed} to DeckManager");
+		}
+
 		// Create one PlayerState per player (plain model, NOT added as a child node)
 		for (int i = 0; i < PlayerCount; i++)
 		{
@@ -160,12 +180,14 @@ public partial class GameNode : Node2D
 			state.PlayerId = i;
 			_playerStates.Add(state);
 
-			// Connect board
+			// Connect board - use seat name from NetworkManager if multiplayer
 			if (_boards[i] != null)
 			{
-				string characterName = $"Player {i}";
+				string characterName = GameManager.Instance.IsMultiplayer && NetworkManager.Instance != null
+					? NetworkManager.Instance.GetSeatName(i)
+					: $"Player {i}";
 				_boards[i].SetPlayerState(state, characterName);
-				GD.Print($"[GameNode] Connected PlayerBoard_{i} to PlayerState_{i}");
+				GD.Print($"[GameNode] Connected PlayerBoard_{i} to PlayerState_{i} as '{characterName}'");
 			}
 			else
 			{
@@ -185,14 +207,14 @@ public partial class GameNode : Node2D
 				_handLoaders[i].BindPlayer(i);
 				_handLoaders[i].Visible = true;
 
-// Wire card play handling for this player's hand
-			_handLoaders[i].CardPlayed += _OnCardPlayed;
+				// Wire card play handling for this player's hand
+				_handLoaders[i].CardPlayed += _OnCardPlayed;
 
-			// Wire target selection from player boards
-			if (_boards.Count > i && _boards[i] != null)
-			{
-				_boards[i].TargetSelected += _OnTargetSelected;
-			}
+				// Wire target selection from player boards
+				if (_boards.Count > i && _boards[i] != null)
+				{
+					_boards[i].TargetSelected += _OnTargetSelected;
+				}
 			}
 		}
 
@@ -207,6 +229,16 @@ public partial class GameNode : Node2D
 		if (DeckManager.Instance != null)
 		{
 			DeckManager.Instance.OnDeckChanged += _OnDeckChanged;
+		}
+
+		// Connect NetworkManager events for multiplayer
+		if (GameManager.Instance.IsMultiplayer && NetworkManager.Instance != null)
+		{
+			NetworkManager.Instance.OnSeatDisconnected += _OnSeatDisconnected;
+			NetworkManager.Instance.OnSeatRejoined += _OnSeatRejoined;
+			NetworkManager.Instance.OnServerDisconnectedEvent += _OnServerDisconnected;
+			NetworkManager.Instance.OnActionRejected += _OnActionRejected;
+			GD.Print("[GameNode] NetworkManager events connected.");
 		}
 
 		GD.Print("[GameNode] GameManager and DeckManager events connected.");
@@ -232,10 +264,22 @@ public partial class GameNode : Node2D
 			_hud.OnFollowTurnToggled += _OnHudFollowTurn;
 			_hud.OnBackToMenu += _OnHudBackToMenu;
 			_hud.OnPlayAgain += _OnHudPlayAgain;
+			_hud.OnSkipDisconnectedTurn += _OnHudSkipDisconnectedTurn;
+			_hud.OnRejoinPressed += _OnHudRejoinPressed;
+			_hud.OnMainMenuFromDisconnect += _OnHudMainMenuFromDisconnect;
 			_UpdateHud();
 		}
 
-		GD.Print($"[GameNode] _Ready() complete with {PlayerCount} players (Rules: {Rules.ResourceName}).");
+		// Apply any cached match state snapshot received before GameNode was ready (mid-match rejoin)
+		if (GameManager.Instance.IsMultiplayer && NetworkManager.Instance != null && !string.IsNullOrEmpty(NetworkManager.Instance.PendingMatchSnapshotJson))
+		{
+			GD.Print("[GameNode] Applying cached match state snapshot from NetworkManager");
+			GameManager.Instance.ApplyMatchStateSnapshot(NetworkManager.Instance.PendingMatchSnapshotJson);
+			NetworkManager.Instance.PendingMatchSnapshotJson = null;
+			_UpdateHud();
+		}
+
+		GD.Print($"[GameNode] _Ready() complete with {PlayerCount} players (Rules: {Rules.ResourceName}, Multiplayer={GameManager.Instance.IsMultiplayer}).");
 	}
 
 	public override void _ExitTree()
@@ -247,6 +291,7 @@ public partial class GameNode : Node2D
 			GameManager.Instance.OnCameraViewToggled -= _OnCameraViewToggled;
 			GameManager.Instance.OnPlayerWon -= _OnPlayerWon;
 			GameManager.Instance.OnPhaseChanged -= _OnPhaseChanged;
+			GameManager.Instance.OnLocalPlayerChanged -= _OnLocalPlayerChanged;
 			GD.Print("[GameNode] GameManager events unsubscribed.");
 		}
 
@@ -254,6 +299,15 @@ public partial class GameNode : Node2D
 		if (DeckManager.Instance != null)
 		{
 			DeckManager.Instance.OnDeckChanged -= _OnDeckChanged;
+		}
+
+		// Unsubscribe NetworkManager events
+		if (NetworkManager.Instance != null)
+		{
+			NetworkManager.Instance.OnSeatDisconnected -= _OnSeatDisconnected;
+			NetworkManager.Instance.OnSeatRejoined -= _OnSeatRejoined;
+			NetworkManager.Instance.OnServerDisconnectedEvent -= _OnServerDisconnected;
+			NetworkManager.Instance.OnActionRejected -= _OnActionRejected;
 		}
 
 		// Unsubscribe hand loader events
@@ -272,7 +326,117 @@ public partial class GameNode : Node2D
 
 		ClearTable();
 
+		// Clear singleton instance
+		if (Instance == this)
+			Instance = null;
+
 		base._ExitTree();
+	}
+
+	#region NetworkManager Event Handlers (Phase 3)
+
+	private void _OnSeatDisconnected(int seatIndex)
+	{
+		GD.Print($"[GameNode] Seat {seatIndex} disconnected");
+
+		if (seatIndex >= 0 && seatIndex < _boards.Count && _boards[seatIndex] != null)
+		{
+			_boards[seatIndex].SetDisconnected(true);
+		}
+
+		_hud?.ShowFeedback($"Player {seatIndex + 1} disconnected");
+
+		// If the disconnected player is the current turn player and we're the host, show skip option
+		if (NetworkManager.Instance != null && NetworkManager.Instance.IsHost &&
+			GameManager.Instance.CurrentPlayerIndex == seatIndex &&
+			GameManager.Instance.DisconnectedSeats.Contains(seatIndex))
+		{
+			_hud?.ShowSkipDisconnectedButton(seatIndex);
+		}
+
+		_UpdateHud();
+	}
+
+	private void _OnSeatRejoined(int seatIndex, long peerId)
+	{
+		GD.Print($"[GameNode] Seat {seatIndex} rejoined (peer {peerId})");
+
+		if (seatIndex >= 0 && seatIndex < _boards.Count && _boards[seatIndex] != null)
+		{
+			_boards[seatIndex].SetDisconnected(false);
+		}
+
+		_hud?.ShowFeedback($"Player {seatIndex + 1} rejoined");
+
+		// Hide skip button if it was shown
+		_hud?.HideSkipDisconnectedButton();
+
+		// If we're the host, send full match state to the rejoined peer
+		if (NetworkManager.Instance != null && NetworkManager.Instance.IsHost)
+		{
+			NetworkManager.Instance.SendFullMatchStateToRejoinedPeer(seatIndex, peerId);
+		}
+
+		_UpdateHud();
+	}
+
+	private void _OnServerDisconnected()
+	{
+		GD.Print("[GameNode] Server disconnected - showing reconnect overlay");
+		_hud?.ShowServerDisconnectedOverlay();
+	}
+
+	private void _OnActionRejected(string reason)
+	{
+		GD.Print($"[GameNode] Action rejected: {reason}");
+		_hud?.ShowFeedback(reason);
+	}
+
+	private void _OnHudSkipDisconnectedTurn(int seatIndex)
+	{
+		GD.Print($"[GameNode] Skip disconnected turn requested for seat {seatIndex}");
+		GameManager.Instance?.ForceSkipDisconnectedTurn(seatIndex);
+		_hud?.HideSkipDisconnectedButton();
+	}
+
+	private void _OnHudRejoinPressed()
+	{
+		GD.Print("[GameNode] Rejoin pressed from server disconnected overlay");
+		NetworkManager.Instance?.RejoinLastSession();
+	}
+
+	private void _OnHudMainMenuFromDisconnect()
+	{
+		GD.Print("[GameNode] Main Menu pressed from server disconnected overlay");
+		GameManager.Instance.ClearPauseVotes();
+		GameManager.Instance.ResetSession();
+		if (NetworkManager.Instance != null)
+			NetworkManager.Instance.DisconnectSession();
+		GetTree().ChangeSceneToFile("res://scenes/MainMenuScr/MainMenuScene.tscn");
+	}
+
+	#endregion
+
+	/// <summary>
+	/// Restore monster state from snapshot (for mid-match rejoin).
+	/// </summary>
+	public void RestoreMonster(NetworkManager.MonsterSnapshot snap)
+	{
+		if (snap == null) return;
+
+		_activeMonster = new Monster
+		{
+			Id = snap.Id,
+			Name = snap.Name,
+			MaxHP = snap.MaxHP,
+			HP = snap.HP,
+			SoulReward = snap.SoulReward,
+			MoneyReward = snap.MoneyReward,
+			AttackDamage = snap.AttackDamage
+		};
+
+		GD.Print($"[GameNode] Restored monster: {_activeMonster.Name} HP={_activeMonster.HP}/{_activeMonster.MaxHP}");
+		_UpdateHud();
 	}
 
 	/// <summary>
@@ -759,16 +923,26 @@ public partial class GameNode : Node2D
 		if (GameManager.Instance.Phase == TurnPhase.GameOver) return;
 		int current = GameManager.Instance.CurrentPlayerIndex;
 		var action = GameAction.DrawCard(current);
-		if (!GameManager.Instance.TryExecuteAction(action, out string reason))
+
+		// Route through NetworkManager for multiplayer sync
+		if (GameManager.Instance.IsMultiplayer && NetworkManager.Instance != null)
 		{
-			GD.Print($"[GameNode] Draw rejected: {reason}");
-			_hud?.ShowFeedback(reason);
-			return;
+			NetworkManager.Instance.SubmitGameAction(action);
 		}
-		var deckManager = DeckManager.Instance;
-		if (deckManager != null)
+		else
 		{
-			deckManager.DrawFromDeck(current);
+			// Offline/hotseat: execute locally
+			if (!GameManager.Instance.TryExecuteAction(action, out string reason))
+			{
+				GD.Print($"[GameNode] Draw rejected: {reason}");
+				_hud?.ShowFeedback(reason);
+				return;
+			}
+			var deckManager = DeckManager.Instance;
+			if (deckManager != null)
+			{
+				deckManager.DrawFromDeck(current);
+			}
 		}
 		_UpdateHud();
 	}
@@ -787,15 +961,25 @@ public partial class GameNode : Node2D
 		if (GameManager.Instance.Phase == TurnPhase.GameOver) return;
 		int current = GameManager.Instance.CurrentPlayerIndex;
 		var action = GameAction.EndTurn(current);
-		if (!GameManager.Instance.TryExecuteAction(action, out string reason))
+
+		// Route through NetworkManager for multiplayer sync
+		if (GameManager.Instance.IsMultiplayer && NetworkManager.Instance != null)
 		{
-			GD.Print($"[GameNode] EndTurn rejected: {reason}");
-			_hud?.ShowFeedback(reason);
-			return;
+			NetworkManager.Instance.SubmitGameAction(action);
 		}
-		_ResolveMonsterTurn();
-		GameManager.Instance.NextTurn();
-		_currentTurnBlock = 0;
+		else
+		{
+			// Offline/hotseat: execute locally
+			if (!GameManager.Instance.TryExecuteAction(action, out string reason))
+			{
+				GD.Print($"[GameNode] EndTurn rejected: {reason}");
+				_hud?.ShowFeedback(reason);
+				return;
+			}
+			_ResolveMonsterTurn();
+			GameManager.Instance.NextTurn();
+			_currentTurnBlock = 0;
+		}
 		_UpdateHud();
 	}
 
@@ -809,15 +993,23 @@ public partial class GameNode : Node2D
 		if (GameManager.Instance.Phase == TurnPhase.GameOver) return;
 		int current = GameManager.Instance.CurrentPlayerIndex;
 		var action = GameAction.PlayCard(current, handIndex, targetPlayerId);
-		if (!GameManager.Instance.TryExecuteAction(action, out string reason))
+
+		// Route through NetworkManager for multiplayer sync
+		if (GameManager.Instance.IsMultiplayer && NetworkManager.Instance != null)
 		{
-			GD.Print($"[GameNode] PlayCard rejected: {reason}");
-			_hud?.ShowFeedback(reason);
-			return;
+			NetworkManager.Instance.SubmitGameAction(action);
 		}
-		// The actual card effect resolution will be triggered via OnActionExecuted event
-		// or we can handle it here after validation passes
-		_ExecuteCardEffect(current, handIndex, targetPlayerId);
+		else
+		{
+			// Offline/hotseat: execute locally
+			if (!GameManager.Instance.TryExecuteAction(action, out string reason))
+			{
+				GD.Print($"[GameNode] PlayCard rejected: {reason}");
+				_hud?.ShowFeedback(reason);
+				return;
+			}
+			_ExecuteCardEffect(current, handIndex, targetPlayerId);
+		}
 		_UpdateHud();
 	}
 

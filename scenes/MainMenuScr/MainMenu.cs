@@ -12,10 +12,10 @@ public partial class MainMenu : Control
 	private string _optionsScenePath = "res://scenes/OptionsMenuScr/OptionsMenuScene.tscn";
 
 	[Export(PropertyHint.File, "*.tscn")] 
-	private string _gameScenePath = "res://scenes/GameScr/Game.tscn";
+	private string _lobbyScenePath = "res://scenes/LobbyScr/PlayModeLobby.tscn";
 
 	private bool _isLoadingGame = false;
-	private bool _gameSceneRequested = false;
+	private bool _lobbySceneRequested = false;
 	private bool _preloadCompletedLogged = false;
 
 	public override void _Ready()
@@ -47,16 +47,16 @@ public partial class MainMenu : Control
 		else
 			GD.PrintErr("[MainMenu] QuitButton not found!");
 
-		// Start background loading of Game scene immediately
-		StartGameScenePreload();
+		// Start background loading of Lobby scene immediately
+		StartLobbyScenePreload();
 	}
 
-	private void StartGameScenePreload()
+	private void StartLobbyScenePreload()
 	{
-		Error err = ResourceLoader.LoadThreadedRequest(_gameScenePath);
+		Error err = ResourceLoader.LoadThreadedRequest(_lobbyScenePath);
 		if (err == Error.Ok)
 		{
-			GD.Print($"[MainMenu] Background preload started for: {_gameScenePath}");
+			GD.Print($"[MainMenu] Background preload started for: {_lobbyScenePath}");
 		}
 		else
 		{
@@ -67,21 +67,21 @@ public partial class MainMenu : Control
 	public override void _Process(double delta)
 	{
 		// Poll threaded load status while waiting for user to click Play
-		if (!_gameSceneRequested && !_isLoadingGame)
+		if (!_lobbySceneRequested && !_isLoadingGame)
 		{
-			var status = ResourceLoader.LoadThreadedGetStatus(_gameScenePath);
+			var status = ResourceLoader.LoadThreadedGetStatus(_lobbyScenePath);
 			if (status == ResourceLoader.ThreadLoadStatus.Loaded && !_preloadCompletedLogged)
 			{
-				GD.Print($"[MainMenu] Game scene preload completed in background");
+				GD.Print($"[MainMenu] Lobby scene preload completed in background");
 				_preloadCompletedLogged = true;
 			}
 			else if (status == ResourceLoader.ThreadLoadStatus.Failed)
 			{
-				GD.PrintErr($"[MainMenu] Game scene preload failed");
+				GD.PrintErr($"[MainMenu] Lobby scene preload failed");
 			}
 			else if (status == ResourceLoader.ThreadLoadStatus.InvalidResource)
 			{
-				GD.PrintErr($"[MainMenu] Game scene preload invalid resource");
+				GD.PrintErr($"[MainMenu] Lobby scene preload invalid resource");
 			}
 			// InProgress = still loading, do nothing
 		}
@@ -91,25 +91,25 @@ public partial class MainMenu : Control
 	{
 		if (_isLoadingGame)
 		{
-			GD.Print("[MainMenu] Already loading game scene, ignoring double-click");
+			GD.Print("[MainMenu] Already loading lobby scene, ignoring double-click");
 			return;
 		}
 
-		_gameSceneRequested = true;
+		_lobbySceneRequested = true;
 		_isLoadingGame = true;
 
-		var status = ResourceLoader.LoadThreadedGetStatus(_gameScenePath);
+		var status = ResourceLoader.LoadThreadedGetStatus(_lobbyScenePath);
 		
 		if (status == ResourceLoader.ThreadLoadStatus.Loaded)
 		{
 			// Already loaded - use it immediately
-			GD.Print($"[MainMenu] Game scene already preloaded, switching immediately");
-			SwitchToGameScene();
+			GD.Print($"[MainMenu] Lobby scene already preloaded, switching immediately");
+			SwitchToLobbyScene();
 		}
 		else if (status == ResourceLoader.ThreadLoadStatus.InProgress)
 		{
 			// Still loading - give immediate UI feedback and poll in _Process
-			GD.Print($"[MainMenu] Game scene still loading, showing Loading... state");
+			GD.Print($"[MainMenu] Lobby scene still loading, showing Loading... state");
 			UpdatePlayButtonLoadingState(true);
 		}
 		else if (status == ResourceLoader.ThreadLoadStatus.Failed || status == ResourceLoader.ThreadLoadStatus.InvalidResource)
@@ -135,9 +135,9 @@ public partial class MainMenu : Control
 		}
 	}
 
-	private void SwitchToGameScene()
+	private void SwitchToLobbyScene()
 	{
-		var packedScene = ResourceLoader.LoadThreadedGet(_gameScenePath) as PackedScene;
+		var packedScene = ResourceLoader.LoadThreadedGet(_lobbyScenePath) as PackedScene;
 		if (packedScene != null)
 		{
 			Error error = GetTree().ChangeSceneToPacked(packedScene);
@@ -161,7 +161,7 @@ public partial class MainMenu : Control
 	private void FallbackToSynchronousLoad()
 	{
 		GD.Print($"[MainMenu] Fallback: synchronous ChangeSceneToFile");
-		Error error = GetTree().ChangeSceneToFile(_gameScenePath);
+		Error error = GetTree().ChangeSceneToFile(_lobbyScenePath);
 		if (error != Error.Ok)
 		{
 			GD.PrintErr($"[MainMenu -> ERROR] Fallback also failed: {error}");

@@ -179,6 +179,15 @@ offset_bottom = 40.0
 text = "Follow Turn"
 button_pressed = true
 
+[node name="SkipDisconnectedButton" type="Button" parent="ButtonBar" unique_id=800100125]
+layout_mode = 0
+offset_left = 870.0
+offset_right = 1050.0
+offset_bottom = 40.0
+text = "Skip Disconnected Turn (Host)"
+visible = false
+disabled = true
+
 [node name="FeedbackLabel" type="Label" parent="." unique_id=800100124]
 layout_mode = 2
 anchor_right = 1.0
@@ -218,3 +227,71 @@ text = "Back to Menu"
 [node name="PlayAgainButton" type="Button" parent="WinOverlay" unique_id=800100121]
 layout_mode = 2
 text = "Play Again"
+
+[node name="ServerDisconnectedOverlay" type="PanelContainer" parent="." unique_id=800100126]
+visible = false
+layout_mode = 0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_styles/panel=SubResource("server_disconnected_style")
+
+[node name="ServerDisconnectedVBox" type="VBoxContainer" parent="ServerDisconnectedOverlay" unique_id=800100127]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 20
+
+[node name="ServerDisconnectedTitle" type="Label" parent="ServerDisconnectedOverlay/ServerDisconnectedVBox" unique_id=800100128]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.2, 0.2, 1)
+theme_override_font_sizes/font_size = 36
+horizontal_alignment = 1
+text = "Disconnected from Host"
+
+[node name="ServerDisconnectedMessage" type="Label" parent="ServerDisconnectedOverlay/ServerDisconnectedVBox" unique_id=800100129]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+text = "The connection to the host was lost."
+
+[node name="ServerDisconnectedButtons" type="HBoxContainer" parent="ServerDisconnectedOverlay/ServerDisconnectedVBox" unique_id=800100130]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 20
+
+[node name="RejoinButton" type="Button" parent="ServerDisconnectedOverlay/ServerDisconnectedVBox/ServerDisconnectedButtons" unique_id=800100131]
+layout_mode = 2
+size_flags_horizontal = 2
+custom_minimum_size = Vector2(180, 50)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 22
+text = "Rejoin"
+
+[node name="MainMenuButton" type="Button" parent="ServerDisconnectedOverlay/ServerDisconnectedVBox/ServerDisconnectedButtons" unique_id=800100132]
+layout_mode = 2
+size_flags_horizontal = 2
+custom_minimum_size = Vector2(180, 50)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 22
+text = "Main Menu"
+
+[sub_resource type="StyleBoxFlat" id="server_disconnected_style"]
+bg_color = Color(0.1, 0.05, 0.05, 0.95)
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_width_left = 3
+border_color = Color(1, 0.2, 0.2, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+content_margin_top = 40
+content_margin_right = 40
+content_margin_bottom = 40
+content_margin_left = 40

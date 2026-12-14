@@ -28,10 +28,16 @@ public partial class GameHUD : Control
 	private Button _cameraToggleButton;
 	private Button _switchSeatButton;
 	private CheckButton _followTurnToggle;
+	private Button _skipDisconnectedButton;
 
 	// --- Feedback ---
 	private Label _feedbackLabel;
 	private Tween _feedbackTween;
+
+	// --- Server Disconnected Overlay ---
+	private PanelContainer _serverDisconnectedOverlay;
+	private Button _rejoinButton;
+	private Button _mainMenuButton;
 
 	// --- Win overlay ---
 	private PanelContainer _winOverlay;
@@ -53,6 +59,12 @@ public partial class GameHUD : Control
 	public event Action OnBackToMenu;
 	/// <summary>Raised when Play Again is clicked.</summary>
 	public event Action OnPlayAgain;
+	/// <summary>Raised when Skip Disconnected Turn is clicked (host only).</summary>
+	public event Action<int> OnSkipDisconnectedTurn;
+	/// <summary>Raised when Rejoin is clicked on server disconnected overlay.</summary>
+	public event Action OnRejoinPressed;
+	/// <summary>Raised when Main Menu is clicked on server disconnected overlay.</summary>
+	public event Action OnMainMenuFromDisconnect;
 
 	private PlayerState[] _playerStates;
 	private GameNode _gameNode;
@@ -76,6 +88,7 @@ public partial class GameHUD : Control
 		_cameraToggleButton = GetNodeOrNull<Button>("ButtonBar/CameraToggleButton");
 		_switchSeatButton = GetNodeOrNull<Button>("ButtonBar/SwitchSeatButton");
 		_followTurnToggle = GetNodeOrNull<CheckButton>("ButtonBar/FollowTurnToggle");
+		_skipDisconnectedButton = GetNodeOrNull<Button>("ButtonBar/SkipDisconnectedButton");
 		_feedbackLabel = GetNodeOrNull<Label>("FeedbackLabel");
 
 		_winOverlay = GetNodeOrNull<PanelContainer>("WinOverlay");
@@ -83,19 +96,33 @@ public partial class GameHUD : Control
 		_backToMenuButton = GetNodeOrNull<Button>("WinOverlay/BackToMenuButton");
 		_playAgainButton = GetNodeOrNull<Button>("WinOverlay/PlayAgainButton");
 
+		// Server disconnected overlay
+		_serverDisconnectedOverlay = GetNodeOrNull<PanelContainer>("ServerDisconnectedOverlay");
+		_rejoinButton = GetNodeOrNull<Button>("ServerDisconnectedOverlay/ServerDisconnectedVBox/ServerDisconnectedButtons/RejoinButton");
+		_mainMenuButton = GetNodeOrNull<Button>("ServerDisconnectedOverlay/ServerDisconnectedVBox/ServerDisconnectedButtons/MainMenuButton");
+
 		if (_drawCardButton != null) _drawCardButton.Pressed += () => { GD.Print($"[GameHUD] Draw Card clicked"); OnDrawCard?.Invoke(); };
 		if (_endTurnButton != null) _endTurnButton.Pressed += () => { GD.Print($"[GameHUD] End Turn clicked"); OnEndTurn?.Invoke(); };
 		if (_cameraToggleButton != null) _cameraToggleButton.Pressed += () => { GD.Print($"[GameHUD] Camera View clicked"); OnToggleCamera?.Invoke(); };
 		if (_switchSeatButton != null) _switchSeatButton.Pressed += () => { GD.Print($"[GameHUD] Switch Seat clicked"); OnSwitchSeat?.Invoke(); };
 		if (_followTurnToggle != null) _followTurnToggle.Toggled += (pressed) => { GD.Print($"[GameHUD] Follow Turn toggled: {pressed}"); OnFollowTurnToggled?.Invoke(pressed); };
+		if (_skipDisconnectedButton != null) _skipDisconnectedButton.Pressed += () => { GD.Print($"[GameHUD] Skip Disconnected Turn clicked"); OnSkipDisconnectedTurn?.Invoke(GameManager.Instance?.CurrentPlayerIndex ?? 0); };
 		if (_backToMenuButton != null) _backToMenuButton.Pressed += () => { GD.Print($"[GameHUD] Back to Menu clicked"); OnBackToMenu?.Invoke(); };
 		if (_playAgainButton != null) _playAgainButton.Pressed += () => { GD.Print($"[GameHUD] Play Again clicked"); OnPlayAgain?.Invoke(); };
+		if (_rejoinButton != null) _rejoinButton.Pressed += () => { GD.Print($"[GameHUD] Rejoin clicked"); OnRejoinPressed?.Invoke(); };
+		if (_mainMenuButton != null) _mainMenuButton.Pressed += () => { GD.Print($"[GameHUD] Main Menu from disconnect clicked"); OnMainMenuFromDisconnect?.Invoke(); };
 
 		// Win overlay starts hidden
 		if (_winOverlay != null) _winOverlay.Hide();
 
 		// Feedback label starts hidden
 		if (_feedbackLabel != null) _feedbackLabel.Hide();
+
+		// Server disconnected overlay starts hidden
+		if (_serverDisconnectedOverlay != null) _serverDisconnectedOverlay.Hide();
+
+		// Skip disconnected button starts hidden
+		if (_skipDisconnectedButton != null) _skipDisconnectedButton.Hide();
 
 		GD.Print($"[GameHUD '{Name}'] _Ready() complete.");
 	}
@@ -194,6 +221,36 @@ public partial class GameHUD : Control
 		if (_currentPlayerLabel != null)
 		{
 			_currentPlayerLabel.Text = $"Current: Player {GameManager.Instance?.CurrentPlayerIndex ?? 0} | Seat: Player {localPlayerId} (of {playerCount})";
+		}
+	}
+
+	/// <summary>Show the Skip Disconnected Turn button (host only).</summary>
+	public void ShowSkipDisconnectedButton(int seatIndex)
+	{
+		if (_skipDisconnectedButton != null)
+		{
+			_skipDisconnectedButton.Show();
+			_skipDisconnectedButton.Disabled = false;
+			_skipDisconnectedButton.Text = $"Skip Player {seatIndex + 1} (Disconnected)";
+		}
+	}
+
+	/// <summary>Hide the Skip Disconnected Turn button.</summary>
+	public void HideSkipDisconnectedButton()
+	{
+		if (_skipDisconnectedButton != null)
+		{
+			_skipDisconnectedButton.Hide();
+			_skipDisconnectedButton.Disabled = true;
+		}
+	}
+
+	/// <summary>Show the server disconnected overlay with Rejoin/Main Menu buttons.</summary>
+	public void ShowServerDisconnectedOverlay()
+	{
+		if (_serverDisconnectedOverlay != null)
+		{
+			_serverDisconnectedOverlay.Show();
 		}
 	}
 }

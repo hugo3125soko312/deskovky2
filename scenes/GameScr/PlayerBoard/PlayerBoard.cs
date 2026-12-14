@@ -60,6 +60,8 @@ public partial class PlayerBoard : Control
 	[Export] private Control _currentPlayerHighlight;
 	[Export] private Container _equipmentSlotsContainer;
 	[Export] private TextureRect _turnIndicator;
+	[Export] private PanelContainer _disconnectedOverlay;
+	[Export] private Label _disconnectedLabel;
 
 	private readonly TextureRect[] _soulDots = new TextureRect[4];
 	private readonly List<TextureRect> _equipmentSlotNodes = new();
@@ -350,6 +352,19 @@ public partial class PlayerBoard : Control
 				// Emit target selected signal
 				TargetSelected?.Invoke(this, PlayerId);
 			}
+		}
+	}
+
+	/// <summary>
+	/// Show/hide the disconnected overlay banner.
+	/// </summary>
+	public void SetDisconnected(bool isDisconnected, string statusText = "DISCONNECTED")
+	{
+		if (_disconnectedOverlay != null)
+		{
+			_disconnectedOverlay.Visible = isDisconnected;
+			if (isDisconnected && _disconnectedLabel != null)
+				_disconnectedLabel.Text = statusText;
 		}
 	}
 

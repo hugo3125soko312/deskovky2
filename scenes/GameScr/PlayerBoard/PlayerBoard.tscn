@@ -7,7 +7,7 @@
 [ext_resource type="Texture2D" path="res://assets/placeholders/turn_orb.svg" id="5_turn"]
 [ext_resource type="Texture2D" path="res://assets/placeholders/soul_orb.svg" id="6_soul"]
 
-[node name="PlayerBoard" type="Control" unique_id=900100001 node_paths=PackedStringArray("_portrait", "_mainItemIcon", "_characterNameLabel", "_statsLabel", "_soulDot0", "_soulDot1", "_soulDot2", "_soulDot3", "_currentPlayerHighlight", "_equipmentSlotsContainer", "_turnIndicator")]
+[node name="PlayerBoard" type="Control" unique_id=900100001 node_paths=PackedStringArray("_portrait", "_mainItemIcon", "_characterNameLabel", "_statsLabel", "_soulDot0", "_soulDot1", "_soulDot2", "_soulDot3", "_currentPlayerHighlight", "_equipmentSlotsContainer", "_turnIndicator", "_disconnectedOverlay", "_disconnectedLabel")]
 script = ExtResource("1_pb")
 PlayerId = 0
 EquipmentSlotCount = 8
@@ -27,6 +27,8 @@ _soulDot3 = NodePath("Panel/SoulIndicator/SoulDot3")
 _currentPlayerHighlight = NodePath("Panel/CurrentPlayerHighlight")
 _equipmentSlotsContainer = NodePath("Panel/EquipmentSlots")
 _turnIndicator = NodePath("Panel/TurnIndicator")
+_disconnectedOverlay = NodePath("Panel/DisconnectedOverlay")
+_disconnectedLabel = NodePath("Panel/DisconnectedOverlay/DisconnectedLabel")
 
 [node name="Background" type="ColorRect" parent="." unique_id=900100050]
 mouse_filter = 2
@@ -54,6 +56,40 @@ stretch_mode = 3
 texture = ExtResource("5_turn")
 visible = false
 modulate = Color(1, 0.8, 0.2, 1)
+
+[node name="DisconnectedOverlay" type="PanelContainer" parent="Panel" unique_id=900100060]
+mouse_filter = 2
+layout_mode = 0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_styles/panel=SubResource("disconnected_overlay_style")
+visible = false
+
+[node name="DisconnectedLabel" type="Label" parent="Panel/DisconnectedOverlay" unique_id=900100061]
+mouse_filter = 2
+layout_mode = 0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 20.0
+offset_bottom = 20.0
+theme_override_colors/font_color = Color(1, 0.2, 0.2, 1)
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "DISCONNECTED"
+autowrap_mode = 1
 
 [node name="CharacterName" type="Label" parent="Panel" unique_id=900100003]
 mouse_filter = 2
@@ -176,3 +212,15 @@ offset_right = 20.0
 offset_bottom = 20.0
 alignment = 1
 theme_override_constants/separation = 6
+
+[sub_resource type="StyleBoxFlat" id="disconnected_overlay_style"]
+bg_color = Color(0.1, 0.05, 0.05, 0.9)
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_width_left = 2
+border_color = Color(1, 0.2, 0.2, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8

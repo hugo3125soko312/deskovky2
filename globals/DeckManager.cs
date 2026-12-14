@@ -36,6 +36,9 @@ public partial class DeckManager : Node
 	/// <summary>Fired whenever a deck changes (for UI refresh / network sync).</summary>
 	public event Action<int> OnDeckChanged;
 
+	/// <summary>Seeded RNG for deterministic shuffles (multiplayer sync). Null = use System.Random (non-deterministic).</summary>
+	private RandomNumberGenerator _seededRng;
+
 	public override void _Ready()
 	{
 		Instance = this;
@@ -77,6 +80,51 @@ public partial class DeckManager : Node
 		if (data == null) return;
 		if (!CardDatabase.ContainsKey(cardId))
 			CardDatabase[cardId] = data;
+	}
+
+	/// <summary>
+	/// Set the deterministic seed for deck shuffling. Used by NetworkManager to synchronize shuffles across peers.
+	/// Call with the SharedSeed from NetworkManager before any shuffling operations in a multiplayer match.
+	/// </summary>
+	/// <param name="seed">Deterministic seed (0 = use non-deterministic System.Random).</param>
+	public void SetRandomSeed(int seed)
+	{
+		if (seed == 0)
+		{
+			_seededRng = null;
+			GD.Print("[DeckManager] SetRandomSeed(0) - using non-deterministic System.Random");
+		}
+		else
+		{
+			_seededRng = new RandomNumberGenerator();
+			_seededRng.Seed = (ulong)seed;
+			GD.Print($"[DeckManager] SetRandomSeed({seed}) - deterministic RNG initialized");
+		}
+	}
+
+	/// <summary>
+	/// Get a random number generator instance (seeded if SetRandomSeed was called, otherwise new System.Random).
+	/// </summary>
+	private Random GetRng()
+	{
+		if (_seededRng != null)
+		{
+			// Use Godot's RandomNumberGenerator via a wrapper that implements Random interface
+			return new SeededRandomWrapper(_seededRng);
+		}
+		return new Random();
+	}
+
+	/// <summary>
+	/// Wrapper to make Godot's RandomNumberGenerator compatible with System.Random interface for Fisher-Yates.
+	/// </summary>
+	private class SeededRandomWrapper : Random
+	{
+		private readonly RandomNumberGenerator _rng;
+		public SeededRandomWrapper(RandomNumberGenerator rng) => _rng = rng;
+		public override int Next() => (int)_rng.Randi();
+		public override int Next(int maxValue) => (int)_rng.RandiRange(0, maxValue - 1);
+		public override int Next(int minValue, int maxValue) => (int)_rng.RandiRange(minValue, maxValue - 1);
 	}
 
 	/// <summary>
@@ -145,14 +193,14 @@ public partial class DeckManager : Node
 	}
 
 	/// <summary>
-	/// Shuffle a player's draw pile.
+	/// Shuffle a player's draw pile using deterministic RNG if seed was set.
 	/// </summary>
 	public void ShuffleDrawPile(int playerId)
 	{
 		GD.Print($"[DeckManager] ShuffleDrawPile(playerId={playerId})");
 
 		if (!TryGetDeck(playerId, out var deck)) return;
-		var rng = new Random();
+		var rng = GetRng();
 		int n = deck.DrawPile.Count;
 		while (n > 1)
 		{

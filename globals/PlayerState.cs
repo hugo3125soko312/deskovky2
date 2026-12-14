@@ -16,16 +16,16 @@ public class PlayerState
 	public string CharacterId { get; set; } = "";
 
 	/// <summary>Current money the player can spend on items.</summary>
-	public int Money { get; private set; }
+	public int Money { get; set; }
 
 	/// <summary>Current souls. First to 4 wins.</summary>
-	public int Souls { get; private set; }
+	public int Souls { get; set; }
 
 	/// <summary>Current health points.</summary>
-	public int HP { get; private set; }
+	public int HP { get; set; }
 
 	/// <summary>Maximum health points.</summary>
-	public int MaxHP { get; private set; }
+	public int MaxHP { get; set; }
 
 	private readonly List<string> _ownedItemIds = new();
 	/// <summary>IDs of items the player owns (read-only).</summary>
@@ -36,7 +36,7 @@ public class PlayerState
 	public IReadOnlyList<string> EquippedItemIds => _equippedItemIds;
 
 	/// <summary>Whether the player is currently dead (awaiting respawn/penalty application).</summary>
-	public bool IsDead { get; private set; }
+	public bool IsDead { get; set; }
 
 	/// <summary>Fired when money changes.</summary>
 	public event Action<int> OnMoneyChanged;

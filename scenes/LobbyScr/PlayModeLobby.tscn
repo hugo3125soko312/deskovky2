@@ -1,0 +1,267 @@
+[gd_scene format=3 uid="uid://dj1ppn0iwi1fx"]
+
+[ext_resource type="Script" uid="uid://dxc4kbx4pbjib" path="res://scenes/LobbyScr/PlayModeLobby.cs" id="1_lobby_script"]
+[ext_resource type="Texture2D" path="res://assets/background_texture.jpg" id="2_bg"]
+[ext_resource type="Resource" path="res://assets/panel_style_lobby.tres" id="3_panel_style"]
+
+[node name="PlayModeLobby" type="Control" unique_id=900100100]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+script = ExtResource("1_lobby_script")
+_playButton = NodePath("BackgroundLayer/VBoxContainer/SoloPanel/StartSoloButton")
+_optionsButton = NodePath("BackgroundLayer/VBoxContainer/LANPanel/HostButton")
+_quitButton = NodePath("BackgroundLayer/VBoxContainer/LANPanel/JoinButton")
+_soloPlayerCountSpin = NodePath("BackgroundLayer/VBoxContainer/SoloPanel/PlayerCountSpinBox")
+_lanPlayerNameInput = NodePath("BackgroundLayer/VBoxContainer/LANPanel/PlayerNameInput")
+_lanAddressInput = NodePath("BackgroundLayer/VBoxContainer/LANPanel/AddressInput")
+_lanPortInput = NodePath("BackgroundLayer/VBoxContainer/LANPanel/PortInput")
+_lanMaxPlayersSpin = NodePath("BackgroundLayer/VBoxContainer/LANPanel/MaxPlayersSpinBox")
+_lanStartMatchButton = NodePath("BackgroundLayer/VBoxContainer/LANPanel/StartMatchButton")
+_lanLeaveButton = NodePath("BackgroundLayer/VBoxContainer/LANPanel/LeaveButton")
+_backButton = NodePath("BackgroundLayer/VBoxContainer/BackButton")
+_seatRosterContainer = NodePath("BackgroundLayer/VBoxContainer/LANPanel/SeatRosterContainer")
+
+[node name="BackgroundLayer" type="CanvasLayer" parent="." unique_id=900100001]
+layer = -1
+
+[node name="Parallax" type="Parallax2D" parent="BackgroundLayer" unique_id=900100002]
+
+[node name="Background" type="Sprite2D" parent="BackgroundLayer/Parallax" unique_id=900100003]
+texture = ExtResource("2_bg")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="BackgroundLayer" unique_id=900100004]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 20
+
+[node name="TitleLabel" type="Label" parent="BackgroundLayer/VBoxContainer" unique_id=900100005]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 48
+horizontal_alignment = 1
+text = "PLAY MODE"
+
+[node name="SoloPanel" type="PanelContainer" parent="BackgroundLayer/VBoxContainer" unique_id=900100006]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 200)
+theme_override_styles/panel=ExtResource("3_panel_style")
+
+[node name="SoloTitle" type="Label" parent="BackgroundLayer/VBoxContainer/SoloPanel" unique_id=900100007]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+text = "Solo (Local Turns)"
+
+[node name="SoloOptions" type="HBoxContainer" parent="BackgroundLayer/VBoxContainer/SoloPanel" unique_id=900100008]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 20
+size_flags_horizontal = 3
+
+[node name="PlayerCountLabel" type="Label" parent="BackgroundLayer/VBoxContainer/SoloPanel/SoloOptions" unique_id=900100009]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 20
+text = "Players:"
+
+[node name="PlayerCountSpinBox" type="SpinBox" parent="BackgroundLayer/VBoxContainer/SoloPanel/SoloOptions" unique_id=900100010]
+layout_mode = 2
+size_flags_horizontal = 2
+custom_minimum_size = Vector2(120, 40)
+min_value = 2
+max_value = 6
+step = 1
+value = 4
+
+[node name="StartSoloButton" type="Button" parent="BackgroundLayer/VBoxContainer/SoloPanel" unique_id=900100011]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 50)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 24
+text = "Start Solo (Local Turns)"
+
+[node name="Separator" type="HSeparator" parent="BackgroundLayer/VBoxContainer" unique_id=900100012]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="LANPanel" type="PanelContainer" parent="BackgroundLayer/VBoxContainer" unique_id=900100013]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 400)
+theme_override_styles/panel=ExtResource("3_panel_style")
+
+[node name="LANTitle" type="Label" parent="BackgroundLayer/VBoxContainer/LANPanel" unique_id=900100014]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+text = "LAN Multiplayer"
+
+[node name="LANInputs" type="VBoxContainer" parent="BackgroundLayer/VBoxContainer/LANPanel" unique_id=900100015]
+layout_mode = 2
+theme_override_constants/separation = 10
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(300, 0)
+alignment = 1
+
+[node name="PlayerNameRow" type="HBoxContainer" parent="BackgroundLayer/VBoxContainer/LANPanel/LANInputs" unique_id=900100016]
+layout_mode = 2
+theme_override_constants/separation = 10
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="PlayerNameLabel" type="Label" parent="BackgroundLayer/VBoxContainer/LANPanel/LANInputs/PlayerNameRow" unique_id=900100017]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 20
+custom_minimum_size = Vector2(150, 0)
+text = "Your Name:"
+
+[node name="PlayerNameInput" type="LineEdit" parent="BackgroundLayer/VBoxContainer/LANPanel/LANInputs/PlayerNameRow" unique_id=900100018]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 40)
+placeholder_text = "Enter player name"
+max_length = 20
+
+[node name="AddressRow" type="HBoxContainer" parent="BackgroundLayer/VBoxContainer/LANPanel/LANInputs" unique_id=900100019]
+layout_mode = 2
+theme_override_constants/separation = 10
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="AddressLabel" type="Label" parent="BackgroundLayer/VBoxContainer/LANPanel/LANInputs/AddressRow" unique_id=900100020]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 20
+custom_minimum_size = Vector2(150, 0)
+text = "Address:"
+
+[node name="AddressInput" type="LineEdit" parent="BackgroundLayer/VBoxContainer/LANPanel/LANInputs/AddressRow" unique_id=900100021]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 40)
+placeholder_text = "127.0.0.1"
+max_length = 39
+
+[node name="PortRow" type="HBoxContainer" parent="BackgroundLayer/VBoxContainer/LANPanel/LANInputs" unique_id=900100022]
+layout_mode = 2
+theme_override_constants/separation = 10
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="PortLabel" type="Label" parent="BackgroundLayer/VBoxContainer/LANPanel/LANInputs/PortRow" unique_id=900100023]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 20
+custom_minimum_size = Vector2(150, 0)
+text = "Port:"
+
+[node name="PortInput" type="LineEdit" parent="BackgroundLayer/VBoxContainer/LANPanel/LANInputs/PortRow" unique_id=900100024]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 40)
+placeholder_text = "7777"
+max_length = 5
+
+[node name="MaxPlayersRow" type="HBoxContainer" parent="BackgroundLayer/VBoxContainer/LANPanel/LANInputs" unique_id=900100025]
+layout_mode = 2
+theme_override_constants/separation = 10
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="MaxPlayersLabel" type="Label" parent="BackgroundLayer/VBoxContainer/LANPanel/LANInputs/MaxPlayersRow" unique_id=900100026]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 20
+custom_minimum_size = Vector2(150, 0)
+text = "Max Players:"
+
+[node name="MaxPlayersSpinBox" type="SpinBox" parent="BackgroundLayer/VBoxContainer/LANPanel/LANInputs/MaxPlayersRow" unique_id=900100027]
+layout_mode = 2
+size_flags_horizontal = 2
+custom_minimum_size = Vector2(120, 40)
+min_value = 2
+max_value = 6
+step = 1
+value = 4
+
+[node name="LANButtons" type="HBoxContainer" parent="BackgroundLayer/VBoxContainer/LANPanel" unique_id=900100028]
+layout_mode = 2
+theme_override_constants/separation = 20
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="HostButton" type="Button" parent="BackgroundLayer/VBoxContainer/LANPanel/LANButtons" unique_id=900100029]
+layout_mode = 2
+size_flags_horizontal = 2
+custom_minimum_size = Vector2(180, 50)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 20
+text = "Host LAN"
+
+[node name="JoinButton" type="Button" parent="BackgroundLayer/VBoxContainer/LANPanel/LANButtons" unique_id=900100030]
+layout_mode = 2
+size_flags_horizontal = 2
+custom_minimum_size = Vector2(180, 50)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 20
+text = "Join / Rejoin LAN"
+
+[node name="StartMatchButton" type="Button" parent="BackgroundLayer/VBoxContainer/LANPanel" unique_id=900100031]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 50)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 24
+disabled = true
+text = "Start Match (Host Only)"
+
+[node name="SeatRosterContainer" type="VBoxContainer" parent="BackgroundLayer/VBoxContainer/LANPanel" unique_id=900100032]
+layout_mode = 2
+theme_override_constants/separation = 5
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 150)
+
+[node name="SeatRosterTitle" type="Label" parent="BackgroundLayer/VBoxContainer/LANPanel/SeatRosterContainer" unique_id=900100033]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+text = "Seat Roster:"
+
+[node name="SeatRosterList" type="RichTextLabel" parent="BackgroundLayer/VBoxContainer/LANPanel/SeatRosterContainer" unique_id=900100034]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 120)
+bbcode_enabled = true
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 18
+mouse_filter = 2
+
+[node name="LeaveButton" type="Button" parent="BackgroundLayer/VBoxContainer/LANPanel" unique_id=900100035]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 40)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "Leave / Disconnect"
+
+[node name="BackButton" type="Button" parent="BackgroundLayer/VBoxContainer" unique_id=900100036]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 50)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 24
+text = "Back to Main Menu"
