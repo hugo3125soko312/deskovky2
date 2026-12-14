@@ -16,8 +16,6 @@ script = ExtResource("1_jclvc")
 _playButton = NodePath("MarginContainer/VBoxContainer/PlayButton")
 _optionsButton = NodePath("MarginContainer/VBoxContainer/OptionsButton")
 _quitButton = NodePath("MarginContainer/VBoxContainer/QuitButton")
-_optionsScenePath = "res://scenes/OptionsMenuScr/OptionsMenuScene.tscn"
-_gameScenePath = "res://scenes/GameScr/Game.tscn"
 
 [node name="MarginContainer" type="MarginContainer" parent="." unique_id=1140535472]
 layout_mode = 0
@@ -38,18 +36,15 @@ accessibility_name = "accesLabel"
 [node name="PlayButton" type="Button" parent="MarginContainer/VBoxContainer" unique_id=1368740720]
 layout_mode = 2
 accessibility_name = "accesbilityLabel"
-text = "Play"
-theme_override_font_sizes/normal_font_size = 36
 theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "Play"
 
 [node name="OptionsButton" type="Button" parent="MarginContainer/VBoxContainer" unique_id=1681548069]
 layout_mode = 2
-text = "Options"
-theme_override_font_sizes/normal_font_size = 36
 theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "Options"
 
 [node name="QuitButton" type="Button" parent="MarginContainer/VBoxContainer" unique_id=641305234]
 layout_mode = 2
-text = "Quit"
-theme_override_font_sizes/normal_font_size = 36
 theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "Quit"

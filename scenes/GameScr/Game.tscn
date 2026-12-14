@@ -3,10 +3,10 @@
 [ext_resource type="Texture2D" uid="uid://kut4t70rpcpf" path="res://assets/background_texture.jpg" id="1_e83d6"]
 [ext_resource type="Script" uid="uid://dxwnaaujdoea7" path="res://scenes/GameScr/Card/PlayerHandLoader.cs" id="2_w6lpj"]
 [ext_resource type="PackedScene" uid="uid://bsl4k4fhf421i" path="res://scenes/GameScr/Card/Card.tscn" id="3_kpp0w"]
-[ext_resource type="Script" path="res://scenes/GameScr/GameNode.cs" id="4_qwerty"]
-[ext_resource type="PackedScene" path="res://scenes/GameScr/PlayerBoard/PlayerBoard.tscn" id="5_pb"]
-[ext_resource type="PackedScene" path="res://scenes/GameScr/GameHUD.tscn" id="7_hud"]
+[ext_resource type="Script" uid="uid://cu65llq2444xx" path="res://scenes/GameScr/GameNode.cs" id="4_qwerty"]
+[ext_resource type="PackedScene" uid="uid://dund767acwqhk" path="res://scenes/GameScr/PlayerBoard/PlayerBoard.tscn" id="5_pb"]
 [ext_resource type="PackedScene" uid="uid://crf4otf8lh0fd" path="res://scenes/GameScr/PlayerBoard/EscapeMenu/EscapeMenu.tscn" id="6_escape"]
+[ext_resource type="PackedScene" uid="uid://cuewh2pxufono" path="res://scenes/GameScr/GameHUD.tscn" id="7_hud"]
 
 [node name="GameNode" type="Node2D" unique_id=1195241168 node_paths=PackedStringArray("_seatMarkers", "_handLoaders", "_boards", "_camera", "_hud")]
 script = ExtResource("4_qwerty")
@@ -66,40 +66,53 @@ CardTemplateScene = ExtResource("3_kpp0w")
 [node name="UILayer" type="CanvasLayer" parent="." unique_id=800100002]
 layer = 10
 
-[node name="PlayerBoard_P0" instance=ExtResource("5_pb") parent="UILayer" unique_id=900100100]
-layout_mode = 3
+[node name="PlayerBoard_P0" parent="UILayer" unique_id=900100100 instance=ExtResource("5_pb")]
 anchors_preset = 0
+anchor_right = 0.0
+anchor_bottom = 0.0
 offset_left = 40.0
 offset_top = 820.0
 offset_right = 640.0
 offset_bottom = 1060.0
+grow_horizontal = 1
+grow_vertical = 1
 
-[node name="PlayerBoard_P1" instance=ExtResource("5_pb") parent="UILayer" unique_id=900100101]
-layout_mode = 3
+[node name="PlayerBoard_P1" parent="UILayer" unique_id=900100101 instance=ExtResource("5_pb")]
 anchors_preset = 0
+anchor_right = 0.0
+anchor_bottom = 0.0
 offset_left = 1300.0
 offset_top = 400.0
 offset_right = 1900.0
 offset_bottom = 640.0
+grow_horizontal = 1
+grow_vertical = 1
 rotation = 4.712389
 
-[node name="PlayerBoard_P2" instance=ExtResource("5_pb") parent="UILayer" unique_id=900100102]
-layout_mode = 3
+[node name="PlayerBoard_P2" parent="UILayer" unique_id=900100102 instance=ExtResource("5_pb")]
 anchors_preset = 0
+anchor_right = 0.0
+anchor_bottom = 0.0
 offset_left = 660.0
 offset_top = 60.0
 offset_right = 1260.0
 offset_bottom = 300.0
+grow_horizontal = 1
+grow_vertical = 1
 
-[node name="PlayerBoard_P3" instance=ExtResource("5_pb") parent="UILayer" unique_id=900100103]
-layout_mode = 3
+[node name="PlayerBoard_P3" parent="UILayer" unique_id=900100103 instance=ExtResource("5_pb")]
 anchors_preset = 0
+anchor_right = 0.0
+anchor_bottom = 0.0
 offset_left = 20.0
 offset_top = 400.0
 offset_right = 620.0
 offset_bottom = 640.0
+grow_horizontal = 1
+grow_vertical = 1
 rotation = 1.5707964
 
-[node name="GameHUD" instance=ExtResource("7_hud") parent="UILayer" unique_id=800100100]
+[node name="GameHUD" parent="UILayer" unique_id=800100100 instance=ExtResource("7_hud")]
+layout_mode = 3
 
 [node name="EscapeMenu" parent="." unique_id=800100003 instance=ExtResource("6_escape")]
