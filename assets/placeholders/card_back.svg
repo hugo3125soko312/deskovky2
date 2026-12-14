@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 180">
+  <!-- Clean card back: dark blue field with a subtle diamond/geometric pattern -->
+  <defs>
+    <style>
+      .field { fill: #1a1f2e; }
+      .border { fill: none; stroke: #4a5568; stroke-width: 3; stroke-linejoin: round; }
+      .diamond { fill: none; stroke: #5b6782; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+      .center { fill: #e2e8f0; }
+    </style>
+  </defs>
+  <!-- Outer card field -->
+  <rect x="6" y="6" width="116" height="168" rx="12" ry="12" class="field"/>
+  <!-- Inner border -->
+  <rect x="12" y="12" width="104" height="156" rx="8" ry="8" class="border"/>
+  <!-- Geometric diamond pattern -->
+  <path d="M 64 26 L 92 64 L 64 102 L 36 64 Z" class="diamond"/>
+  <!-- Center accent dot -->
+  <circle cx="64" cy="64" r="4" class="center"/>
+</svg>

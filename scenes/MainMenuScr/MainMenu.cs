@@ -16,6 +16,7 @@ public partial class MainMenu : Control
 
 	private bool _isLoadingGame = false;
 	private bool _gameSceneRequested = false;
+	private bool _preloadCompletedLogged = false;
 
 	public override void _Ready()
 	{
@@ -69,9 +70,10 @@ public partial class MainMenu : Control
 		if (!_gameSceneRequested && !_isLoadingGame)
 		{
 			var status = ResourceLoader.LoadThreadedGetStatus(_gameScenePath);
-			if (status == ResourceLoader.ThreadLoadStatus.Loaded)
+			if (status == ResourceLoader.ThreadLoadStatus.Loaded && !_preloadCompletedLogged)
 			{
 				GD.Print($"[MainMenu] Game scene preload completed in background");
+				_preloadCompletedLogged = true;
 			}
 			else if (status == ResourceLoader.ThreadLoadStatus.Failed)
 			{

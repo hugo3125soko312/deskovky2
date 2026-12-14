@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Empty slot frame: corner brackets -->
+  <defs>
+    <style>
+      .bracket { fill: none; stroke: #7a8296; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </defs>
+  <!-- top-left -->
+  <path d="M 18 18 L 18 46 L 46 18" class="bracket"/>
+  <!-- top-right -->
+  <path d="M 110 18 L 110 46 L 82 18" class="bracket"/>
+  <!-- bottom-left -->
+  <path d="M 18 110 L 18 82 L 46 110" class="bracket"/>
+  <!-- bottom-right -->
+  <path d="M 110 110 L 110 82 L 82 110" class="bracket"/>
+</svg>

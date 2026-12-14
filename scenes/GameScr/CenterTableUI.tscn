@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/placeholders/card_back.svg" id="1_card_back"]
+[ext_resource type="Texture2D" path="res://assets/placeholders/active_zone.svg" id="2_active_zone"]
+[ext_resource type="Script" path="res://scenes/GameScr/CenterTableUI.cs" id="3_script"]
+
+[node name="CenterTableUI" type="Node2D" script=ExtResource("3_script")]
+position = Vector2(960, 540)
+
+[node name="DrawZone" type="Node2D" parent="."]
+position = Vector2(-320, 0)
+
+[node name="DrawIcon" type="TextureRect" parent="DrawZone"]
+texture = ExtResource("1_card_back")
+expand_mode = 1
+custom_minimum_size = Vector2(128, 180)
+
+[node name="DrawCountLabel" type="Label" parent="DrawZone"]
+position = Vector2(0, 190)
+text = "0"
+align = 2
+theme_override_font_sizes/normal_font_size = 24
+theme_override_colors/font_color/color = Color(1, 1, 1, 1)
+
+[node name="DiscardZone" type="Node2D" parent="."]
+position = Vector2(-320, 100)
+
+[node name="DiscardIcon" type="TextureRect" parent="DiscardZone"]
+expand_mode = 1
+custom_minimum_size = Vector2(128, 180)
+
+[node name="DiscardCountLabel" type="Label" parent="DiscardZone"]
+position = Vector2(0, 190)
+text = "0"
+align = 2
+theme_override_font_sizes/normal_font_size = 24
+theme_override_colors/font_color/color = Color(1, 1, 1, 1)
+
+[node name="ActiveZone" type="Node2D" parent="."]
+position = Vector2(320, 0)
+
+[node name="ActiveIcon" type="TextureRect" parent="ActiveZone"]
+texture = ExtResource("2_active_zone")
+expand_mode = 1
+custom_minimum_size = Vector2(140, 200)
+
+[node name="ActiveCardTexture" type="TextureRect" parent="ActiveZone"]
+expand_mode = 1
+custom_minimum_size = Vector2(100, 140)
+position = Vector2(20, 30)

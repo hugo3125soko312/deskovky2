@@ -13,6 +13,9 @@ public partial class GameManager : Node
 	/// <summary>How many players are in the game.</summary>
 	[Export] public int PlayerCount { get; private set; } = 1;
 
+	/// <summary>Number of souls required to win (from Rules).</summary>
+	public int SoulsToWin { get; private set; } = 4;
+
 	/// <summary>Local player ID (0 in single-player, assigned by network ID later).</summary>
 	public int LocalPlayerId { get; set; } = 0;
 
@@ -177,9 +180,9 @@ public partial class GameManager : Node
 
 	public bool CheckWinCondition(int playerIndex, int souls)
 	{
-		if (souls >= 4)
+		if (souls >= SoulsToWin)
 		{
-			GD.Print($"[GameManager] WIN CONDITION MET - Player {playerIndex} has {souls} souls!");
+			GD.Print($"[GameManager] WIN CONDITION MET - Player {playerIndex} has {souls} souls (need {SoulsToWin})!");
 			Phase = TurnPhase.GameOver;
 			GD.Print($"[GameManager] Phase changed -> {Phase}");
 			OnPhaseChanged?.Invoke(Phase);
@@ -187,13 +190,14 @@ public partial class GameManager : Node
 			GD.Print($"[GameManager] PLAYER {playerIndex} WINS with {souls} souls!");
 			return true;
 		}
-		GD.Print($"[GameManager] Win condition check: Player {playerIndex} souls={souls} (need 4)");
+		GD.Print($"[GameManager] Win condition check: Player {playerIndex} souls={souls} (need {SoulsToWin})");
 		return false;
 	}
 
-	public void SetupPlayers(int playerCount, Vector2[] handPositions)
+	public void SetupPlayers(int playerCount, Vector2[] handPositions, int soulsToWin = 4)
 	{
 		PlayerCount = playerCount;
+		SoulsToWin = soulsToWin;
 		CurrentPlayerIndex = 0;
 		IsDeckView = true;
 		Phase = TurnPhase.Idle;
@@ -210,7 +214,7 @@ public partial class GameManager : Node
 			deckManager.SpawnDeckForPlayer(i, pos);
 		}
 
-		GD.Print($"[GameManager] Setup {playerCount} players.");
+		GD.Print($"[GameManager] Setup {playerCount} players (SoulsToWin={SoulsToWin}).");
 		OnCurrentPlayerChanged?.Invoke(CurrentPlayerIndex);
 	}
 

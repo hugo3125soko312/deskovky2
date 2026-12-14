@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Character / postava placeholder: rounded-square frame with a person silhouette -->
+  <defs>
+    <style>
+      .frame { fill: none; stroke: #7a8296; stroke-width: 6; stroke-linejoin: round; }
+      .figure { fill: #b9c0d2; }
+      .accent { fill: none; stroke: #4a5568; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="22" ry="22" class="frame"/>
+  <!-- head -->
+  <circle cx="64" cy="38" r="18" class="figure"/>
+  <!-- shoulders / body -->
+  <path d="M 42 60 Q 42 92 64 92 Q 86 92 86 60" class="figure"/>
+  <line x1="64" y1="56" x2="64" y2="92" class="accent"/>
+</svg>

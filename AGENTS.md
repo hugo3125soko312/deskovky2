@@ -90,3 +90,57 @@ Until one of those exact strings has been said in this conversation:
 - The plan remains a proposal only.
 
 If you want changes to the plan, request them and a revised plan will be presented before approval is sought again.
+
+## Agent Execution & Output Protocol
+
+### Parallelism & Batching
+- Parallelize independent file reads, edits, and MCP calls in a single turn whenever possible.
+- Batch related operations; avoid sequential round-trips for independent tasks.
+
+### Todo Discipline
+- Initialize a `todo` list at the start of any multi-step request (init + items or phased list).
+- Mark **ALL** todo items as `done` **BEFORE** emitting the final response.
+- A response whose only call is `todo` wastes a turn; always pair `todo` with real work.
+
+### Final Response Format (Implementation & Verification Turns)
+- Emit **one** dense technical report starting with `## ARCH_SYNC`.
+- Include: verification results, fixes applied, runtime check results, `git status --short`, `dotnet build` status.
+- NO prose filler, NO scattered progress messages, NO conversational padding.
+
+### Post-Response Todo Reminder
+- If a todo-list reminder triggers **AFTER** your `## ARCH_SYNC` message, reply with **exactly one line**:
+  `Summary is above starting with "## ARCH_SYNC".`
+
+### Git Discipline
+- NEVER execute `git add`, `git commit`, or `git push` under any circumstances unless the user message contains **verbatim**:
+  - `"lgtm, commit"`
+  - `"ur allowed to commit automatically"`
+- Only those two exact strings authorize a commit. Todo items, plan approval, or task completion do NOT authorize commits.
+
+## Known godot-ai MCP Limitations & Workarounds
+
+### game_manage Bridge (Live Game Inspection)
+- **Avoid** `mcp__godot_ai_game_manage --op get_scene_tree` / `get_ui_elements` / `suspend` — 60–80% timeout rate after 1–2 min runtime or after MainMenu preload spam.
+- **Avoid** `mcp__godot_ai_game_manage --op input_sequence` for scene transitions — input applies but `get_scene_tree` returns stale MainMenu tree.
+- **Workaround:** Launch target scene directly via `mcp__godot_ai_project_run --scene "res://scenes/GameScr/Game.tscn"` (bypasses MainMenu preload loop). Verify static structure via `mcp__godot_ai_scene_get_hierarchy` (editor mode) instead of live tree.
+
+### MainMenu Preload Log Spam
+- `MainMenu.cs` polls `ResourceLoader.LoadThreadedGetStatus` every `_Process` frame → floods game logs with `"[MainMenu] Game scene preload completed in background"` (2000+ lines/min).
+- **Workaround:** Read editor hierarchy (`scene_get_hierarchy`) for static verification; don't rely on game logs for runtime node confirmation.
+
+### Editor vs. Runtime State
+- `editor_state` reliably reports `current_scene`, `is_playing`, `game_capture_ready`.
+- `game_manage` ops only work when `game_capture_ready=true` AND helper not flooded — treat as best-effort, not primary verification.
+
+### Preferred Verification Stack (Fast & Deterministic)
+1. `dotnet build` — 0 errors/warnings = compile OK.
+2. `read` / `grep` / `glob` on `.tscn`, `.cs`, `.tres` — static paths, no `uid://`, no inline `StyleBoxFlat`.
+3. `mcp__godot_ai_scene_open` + `scene_get_hierarchy` — editor-mode scene structure.
+4. `mcp__godot_ai_project_run --scene "<target.tscn>"` + wait 2–3s — smoke launch.
+5. `mcp__godot_ai_project_manage --op stop` — clean shutdown.
+6. `git status --short` — no auto-generated files tracked.
+
+### Do Not Use For
+- Runtime node property inspection (positions, active states, child counts) — bridge too flaky.
+- Input-driven testing beyond single click — state desyncs.
+- Waiting for scene transitions via `input_sequence` + `get_scene_tree` — returns stale tree.

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 200">
+  <!-- Active zone: red-accented card slot frame -->
+  <defs>
+    <style>
+      .slot { fill: none; stroke: #c91818; stroke-width: 4; stroke-linejoin: round; }
+      .slot-inner { fill: none; stroke: #7a1010; stroke-width: 2; stroke-linejoin: round; }
+      .glow { fill: none; stroke: #ff5555; stroke-width: 2; stroke-linejoin: round; opacity: 0.6; }
+      .accent { fill: #c91818; }
+    </style>
+  </defs>
+  <!-- Outer red-accented card slot -->
+  <rect x="10" y="10" width="120" height="180" rx="12" ry="12" class="slot"/>
+  <!-- Inner frame -->
+  <rect x="18" y="18" width="104" height="164" rx="8" ry="8" class="slot-inner"/>
+  <!-- Top-left accent triangle -->
+  <path d="M 10 10 L 50 10 L 10 50 Z" class="accent"/>
+  <!-- Bottom-right accent triangle -->
+  <path d="M 140 200 L 100 200 L 140 160 Z" class="accent"/>
+</svg>

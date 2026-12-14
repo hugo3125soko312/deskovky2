@@ -103,13 +103,13 @@ public partial class GameHUD : Control
 	}
 
 	/// <summary>Update the turn info line (phase, current player).</summary>
-	public void SetTurnInfo(string phase, string currentPlayer, int hp, int maxHp, int money, int souls, int block, string monster)
+	public void SetTurnInfo(string phase, string currentPlayer, int hp, int maxHp, int money, int souls, int block, string monster, int soulsToWin = 4)
 	{
 		if (_turnPhaseLabel != null) _turnPhaseLabel.Text = $"Phase: {phase}";
 		if (_currentPlayerLabel != null) _currentPlayerLabel.Text = $"Current: {currentPlayer}";
 		if (_hpLabel != null) _hpLabel.Text = $"HP: {hp}/{maxHp}";
 		if (_moneyLabel != null) _moneyLabel.Text = $"Money: {money}";
-		if (_soulsLabel != null) _soulsLabel.Text = $"Souls: {souls}/4";
+		if (_soulsLabel != null) _soulsLabel.Text = $"Souls: {souls}/{soulsToWin}";
 		if (_blockLabel != null) _blockLabel.Text = $"Block: {block}";
 		if (_monsterLabel != null) _monsterLabel.Text = $"Monster: {monster}";
 	}
@@ -131,10 +131,10 @@ public partial class GameHUD : Control
 	}
 
 	/// <summary>Show the win overlay.</summary>
-	public void ShowWinOverlay(int winningPlayer)
+	public void ShowWinOverlay(int winningPlayer, int soulsToWin = 4)
 	{
 		if (_winOverlay != null) _winOverlay.Show();
-		if (_winMessageLabel != null) _winMessageLabel.Text = $"Player {winningPlayer} wins! (4 souls)";
+		if (_winMessageLabel != null) _winMessageLabel.Text = $"Player {winningPlayer} wins! ({soulsToWin} souls)";
 		if (_drawCardButton != null) _drawCardButton.Disabled = true;
 		if (_endTurnButton != null) _endTurnButton.Disabled = true;
 		if (_cameraToggleButton != null) _cameraToggleButton.Disabled = true;

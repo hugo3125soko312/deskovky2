@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="GameRulesConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/GameScr/Data/GameRulesConfig.cs" id="1_game_rules_config"]
+
+[resource]
+resource_name = "DefaultGameRules"
+script = ExtResource("1_game_rules_config")
+min_players = 2
+max_players = 6
+default_player_count = 4
+equipment_slots_per_player = 8
+starting_hp = 2
+starting_money = 3
+starting_hand_size = 3
+souls_to_win = 4
+draw_per_turn = 1
+max_active_cards_displayed = 1

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Turn indicator: yellow orb with a soft outer glow ring -->
+  <defs>
+    <style>
+      .glow { fill: none; stroke: #fcd34d; stroke-width: 10; stroke-linecap: round; opacity: 0.55; }
+      .orb { fill: #fde047; stroke: #b45309; stroke-width: 3; stroke-linejoin: round; }
+      .highlight { fill: none; stroke: #ffffff; stroke-width: 4; stroke-linecap: round; opacity: 0.9; }
+    </style>
+  </defs>
+  <circle cx="64" cy="64" r="44" class="glow"/>
+  <circle cx="64" cy="64" r="30" class="orb"/>
+  <circle cx="46" cy="46" r="8" class="highlight"/>
+</svg>
