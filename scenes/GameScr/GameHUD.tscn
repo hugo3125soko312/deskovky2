@@ -164,6 +164,35 @@ offset_right = 500.0
 offset_bottom = 40.0
 text = "Camera View (C)"
 
+[node name="SwitchSeatButton" type="Button" parent="ButtonBar" unique_id=800100122]
+layout_mode = 0
+offset_left = 510.0
+offset_right = 680.0
+offset_bottom = 40.0
+text = "Switch Seat"
+
+[node name="FollowTurnToggle" type="CheckButton" parent="ButtonBar" unique_id=800100123]
+layout_mode = 0
+offset_left = 690.0
+offset_right = 860.0
+offset_bottom = 40.0
+text = "Follow Turn"
+button_pressed = true
+
+[node name="FeedbackLabel" type="Label" parent="." unique_id=800100124]
+layout_mode = 2
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 180.0
+offset_right = 20.0
+offset_bottom = 180.0
+theme_override_colors/font_color = Color(1, 1, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+vertical_alignment = 1
+visible = false
+
 [node name="WinOverlay" type="PanelContainer" parent="." unique_id=800100118]
 visible = false
 layout_mode = 0

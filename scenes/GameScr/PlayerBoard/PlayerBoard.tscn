@@ -8,7 +8,6 @@
 [ext_resource type="Texture2D" path="res://assets/placeholders/soul_orb.svg" id="6_soul"]
 
 [node name="PlayerBoard" type="Control" unique_id=900100001 node_paths=PackedStringArray("_portrait", "_mainItemIcon", "_characterNameLabel", "_statsLabel", "_soulDot0", "_soulDot1", "_soulDot2", "_soulDot3", "_currentPlayerHighlight", "_equipmentSlotsContainer", "_turnIndicator")]
-↺ :6-15
 script = ExtResource("1_pb")
 PlayerId = 0
 EquipmentSlotCount = 8
@@ -30,19 +29,19 @@ _equipmentSlotsContainer = NodePath("Panel/EquipmentSlots")
 _turnIndicator = NodePath("Panel/TurnIndicator")
 
 [node name="Background" type="ColorRect" parent="." unique_id=900100050]
-↺ :28-33
+mouse_filter = 2
 color = Color(0.08, 0.09, 0.13, 0.88)
 
 [node name="Panel" type="TextureRect" parent="." unique_id=900100002]
-↺ :37-43
+mouse_filter = 2
 expand_mode = 1
 
 [node name="CurrentPlayerHighlight" type="ColorRect" parent="Panel" unique_id=900100014]
-↺ :47-52
+mouse_filter = 2
 color = Color(1, 0.8, 0.2, 0.35)
 
 [node name="TurnIndicator" type="TextureRect" parent="Panel" unique_id=900100016]
-↺ :56-62
+mouse_filter = 2
 layout_mode = 3
 anchors_preset = 7
 anchor_right = 1.0
@@ -57,7 +56,7 @@ visible = false
 modulate = Color(1, 0.8, 0.2, 1)
 
 [node name="CharacterName" type="Label" parent="Panel" unique_id=900100003]
-↺ :66-72
+mouse_filter = 2
 layout_mode = 0
 offset_left = 20.0
 offset_top = 20.0
@@ -68,7 +67,7 @@ theme_override_font_sizes/font_size = 28
 text = "Character"
 
 [node name="Portrait" type="TextureRect" parent="Panel" unique_id=900100004]
-↺ :76-82
+mouse_filter = 2
 layout_mode = 0
 offset_left = 20.0
 offset_top = 60.0
@@ -79,7 +78,7 @@ stretch_mode = 3
 texture = ExtResource("2_portrait")
 
 [node name="MainItem" type="MarginContainer" parent="Panel" unique_id=900100005]
-↺ :86-91
+mouse_filter = 2
 layout_mode = 0
 offset_left = 160.0
 offset_top = 60.0
@@ -91,18 +90,17 @@ theme_override_constants/margin_right = 8
 theme_override_constants/margin_bottom = 8
 
 [node name="MainItemStack" type="VBoxContainer" parent="Panel/MainItem" unique_id=900100015]
-↺ :95-99
 layout_mode = 2
 
 [node name="MainItemLabel" type="Label" parent="Panel/MainItem/MainItemStack" unique_id=900100006]
-↺ :103-108
+mouse_filter = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 20
 text = "main item"
 
 [node name="Icon" type="TextureRect" parent="Panel/MainItem/MainItemStack" unique_id=900100007]
-↺ :112-118
+mouse_filter = 2
 modulate = Color(1, 1, 1, 0.5)
 custom_minimum_size = Vector2(184, 122)
 layout_mode = 2
@@ -110,7 +108,7 @@ expand_mode = 1
 stretch_mode = 3
 
 [node name="Stats" type="Label" parent="Panel" unique_id=900100008]
-↺ :122-128
+mouse_filter = 2
 layout_mode = 0
 offset_left = 380.0
 offset_top = 60.0
@@ -123,7 +121,7 @@ Money: 0
 Souls: 0/4"
 
 [node name="SoulIndicator" type="HBoxContainer" parent="Panel" unique_id=900100009]
-↺ :132-138
+mouse_filter = 2
 layout_mode = 0
 offset_left = 20.0
 offset_top = 240.0
@@ -131,7 +129,7 @@ offset_right = 20.0
 offset_bottom = 200.0
 
 [node name="SoulDot0" type="TextureRect" parent="Panel/SoulIndicator" unique_id=900100010]
-↺ :142-148
+mouse_filter = 2
 modulate = Color(1, 1, 1, 0.25)
 custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
@@ -140,7 +138,7 @@ stretch_mode = 3
 texture = ExtResource("6_soul")
 
 [node name="SoulDot1" type="TextureRect" parent="Panel/SoulIndicator" unique_id=900100011]
-↺ :152-158
+mouse_filter = 2
 modulate = Color(1, 1, 1, 0.25)
 custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
@@ -149,7 +147,7 @@ stretch_mode = 3
 texture = ExtResource("6_soul")
 
 [node name="SoulDot2" type="TextureRect" parent="Panel/SoulIndicator" unique_id=900100012]
-↺ :162-168
+mouse_filter = 2
 modulate = Color(1, 1, 1, 0.25)
 custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
@@ -158,7 +156,7 @@ stretch_mode = 3
 texture = ExtResource("6_soul")
 
 [node name="SoulDot3" type="TextureRect" parent="Panel/SoulIndicator" unique_id=900100013]
-↺ :172-178
+mouse_filter = 2
 modulate = Color(1, 1, 1, 0.25)
 custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
@@ -167,7 +165,7 @@ stretch_mode = 3
 texture = ExtResource("6_soul")
 
 [node name="EquipmentSlots" type="HBoxContainer" parent="Panel" unique_id=900100017]
-↺ :182-188
+mouse_filter = 2
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

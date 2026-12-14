@@ -14,4 +14,6 @@ starting_money = 3
 starting_hand_size = 3
 souls_to_win = 4
 draw_per_turn = 1
+max_cards_played_per_turn = 1
+max_draws_per_turn = 1
 max_active_cards_displayed = 1

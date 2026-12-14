@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/card_texture.jpg" id="1_bg"]
+[ext_resource type="Script" path="res://scenes/GameScr/Card/CardData.cs" id="2_script"]
+[ext_resource type="Texture2D" path="res://assets/icon.svg" id="3_icon"]
+
+[resource]
+script = ExtResource("2_script")
+CardId = "card_ring"
+Title = "Ring of Power"
+Description = "Passive: +1 damage on all attacks."
+BackgroundTexture = ExtResource("1_bg")
+IconTexture = ExtResource("3_icon")
+Category = 1
+IsPassiveEquipment = true
+EquipmentIcon = ExtResource("3_icon")
+EquipmentTooltip = "Passive: +1 damage on all attacks"

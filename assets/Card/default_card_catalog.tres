@@ -1,14 +1,20 @@
-[gd_resource type="Resource" script_class="CardCatalog" format=3 uid="uid://bv717bq5omqqx"]
+[gd_resource type="Resource" script_class="CardCatalog" format=3]
 
-[ext_resource type="Resource" uid="uid://iq87xpoi0ha6" path="res://assets/Card/card_strike_1.tres" id="1_c1"]
-[ext_resource type="Resource" uid="uid://bjlkw0rpooc4f" path="res://assets/Card/card_strike_2.tres" id="1_c2"]
-[ext_resource type="Resource" uid="uid://c1tuophcet8db" path="res://assets/Card/card_defend_1.tres" id="1_c3"]
-[ext_resource type="Resource" uid="uid://r3xym27txss6" path="res://assets/Card/card_defend_2.tres" id="1_c4"]
-[ext_resource type="Resource" uid="uid://dd271ogc8lodu" path="res://assets/Card/card_heal.tres" id="1_c5"]
-[ext_resource type="Resource" uid="uid://dvdqkbu0fs32x" path="res://assets/Card/card_fireball.tres" id="1_c6"]
-[ext_resource type="Script" uid="uid://dhpie0npkttws" path="res://scenes/GameScr/Card/CardCatalog.cs" id="1_script"]
-[ext_resource type="Script" uid="uid://bgi7s32wo8agn" path="res://scenes/GameScr/Card/CardData.cs" id="1_swf4x"]
+[ext_resource type="Resource" path="res://assets/Card/card_strike_1.tres" id="1_c1"]
+[ext_resource type="Resource" path="res://assets/Card/card_strike_2.tres" id="1_c2"]
+[ext_resource type="Resource" path="res://assets/Card/card_defend_1.tres" id="1_c3"]
+[ext_resource type="Resource" path="res://assets/Card/card_defend_2.tres" id="1_c4"]
+[ext_resource type="Resource" path="res://assets/Card/card_heal.tres" id="1_c5"]
+[ext_resource type="Resource" path="res://assets/Card/card_fireball.tres" id="1_c6"]
+[ext_resource type="Resource" path="res://assets/Card/card_armor.tres" id="1_c7"]
+[ext_resource type="Resource" path="res://assets/Card/card_ring.tres" id="1_c8"]
+[ext_resource type="Resource" path="res://assets/Card/card_gold.tres" id="1_c9"]
+[ext_resource type="Resource" path="res://assets/Card/card_curse.tres" id="1_c10"]
+[ext_resource type="Resource" path="res://assets/Card/card_soul.tres" id="1_c11"]
+[ext_resource type="Resource" path="res://assets/Card/card_block_item.tres" id="1_c12"]
+[ext_resource type="Script" path="res://scenes/GameScr/Card/CardCatalog.cs" id="1_script"]
+[ext_resource type="Script" path="res://scenes/GameScr/Card/CardData.cs" id="1_swf4x"]
 
 [resource]
 script = ExtResource("1_script")
-Cards = Array[ExtResource("1_swf4x")]([ExtResource("1_c1"), ExtResource("1_c2"), ExtResource("1_c3"), ExtResource("1_c4"), ExtResource("1_c5"), ExtResource("1_c6")])
+Cards = Array[ExtResource("1_swf4x")]([ExtResource("1_c1"), ExtResource("1_c2"), ExtResource("1_c3"), ExtResource("1_c4"), ExtResource("1_c5"), ExtResource("1_c6"), ExtResource("1_c7"), ExtResource("1_c8"), ExtResource("1_c9"), ExtResource("1_c10"), ExtResource("1_c11"), ExtResource("1_c12")])

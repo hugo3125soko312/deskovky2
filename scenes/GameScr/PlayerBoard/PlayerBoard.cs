@@ -46,6 +46,7 @@ public partial class PlayerBoard : Control
 
 	[Export] public Color CurrentPlayerColor = new Color(1, 0.8f, 0.2f, 1); // gold highlight
 	[Export] public Color NormalColor = new Color(1, 1, 1, 1);
+	[Export] public Color TargetHighlightColor = new Color(0.2f, 1, 0.2f, 1); // green highlight for target
 
 	// Node references (wired via [Export] in PlayerBoard.tscn)
 	[Export] private TextureRect _portrait;
@@ -313,4 +314,47 @@ public partial class PlayerBoard : Control
 	{
 		EquipmentSlotCount = count;
 	}
+
+	/// <summary>
+	/// Show/hide the target selection highlight.
+	/// </summary>
+	public void SetTargetHighlight(bool isTarget)
+	{
+		if (_portrait != null)
+			_portrait.Modulate = isTarget ? TargetHighlightColor : (IsCurrentPlayer() ? CurrentPlayerColor : NormalColor);
+	}
+
+	/// <summary>
+	/// Check if this board is currently the active player.
+	/// </summary>
+	private bool IsCurrentPlayer()
+	{
+		return GameManager.Instance != null && GameManager.Instance.CurrentPlayerIndex == PlayerId;
+	}
+
+	/// <summary>
+	/// Handle GUI input for target selection.
+	/// </summary>
+	public override void _GuiInput(InputEvent @event)
+	{
+		if (@event is InputEventMouseButton mouseButton && mouseButton.ButtonIndex == MouseButton.Left && mouseButton.Pressed)
+		{
+			if (GameManager.Instance == null) return;
+			if (GameManager.Instance.IsLocalMenuOpen) return;
+
+			// Only allow target selection when it's not this player's turn (they target others)
+			int localPlayerId = GameManager.Instance.LocalPlayerId;
+			var targetState = GameManager.Instance.GetPlayerState(PlayerId);
+			if (PlayerId != localPlayerId && targetState != null && !targetState.IsDead)
+			{
+				// Emit target selected signal
+				TargetSelected?.Invoke(this, PlayerId);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Raised when this player board is clicked as a target.
+	/// </summary>
+	public event Action<PlayerBoard, int> TargetSelected;
 }

@@ -49,6 +49,10 @@ public partial class GameNode : Node2D
 	/// <summary>Optional HUD instance, wired in Game.tscn.</summary>
 	[Export] private GameHUD _hud;
 
+	// Hotseat seat switching
+	private int _selectedTargetPlayerId = -1;
+	private int _lastLocalPlayerId = 0;
+
 	private readonly List<PlayerState> _playerStates = new();
 	private readonly List<PlayerBoard> _boards = new();
 	private readonly List<PlayerHandLoader> _handLoaders = new();
@@ -145,6 +149,9 @@ public partial class GameNode : Node2D
 		GD.Print($"[GameNode] Calling GameManager.SetupPlayers(PlayerCount={PlayerCount}, positions={handPositions.Length}, SoulsToWin={Rules.SoulsToWin})");
 		GameManager.Instance.SetupPlayers(PlayerCount, handPositions, Rules.SoulsToWin);
 
+		// Assign rules to GameManager for action validation
+		GameManager.Instance.Rules = Rules;
+
 		// Create one PlayerState per player (plain model, NOT added as a child node)
 		for (int i = 0; i < PlayerCount; i++)
 		{
@@ -178,8 +185,14 @@ public partial class GameNode : Node2D
 				_handLoaders[i].BindPlayer(i);
 				_handLoaders[i].Visible = true;
 
-				// Wire card play handling for this player's hand
-				_handLoaders[i].CardPlayed += _OnCardPlayed;
+// Wire card play handling for this player's hand
+			_handLoaders[i].CardPlayed += _OnCardPlayed;
+
+			// Wire target selection from player boards
+			if (_boards.Count > i && _boards[i] != null)
+			{
+				_boards[i].TargetSelected += _OnTargetSelected;
+			}
 			}
 		}
 
@@ -188,6 +201,7 @@ public partial class GameNode : Node2D
 		GameManager.Instance.OnCameraViewToggled += _OnCameraViewToggled;
 		GameManager.Instance.OnPlayerWon += _OnPlayerWon;
 		GameManager.Instance.OnPhaseChanged += _OnPhaseChanged;
+		GameManager.Instance.OnLocalPlayerChanged += _OnLocalPlayerChanged;
 
 		// Connect DeckManager deck changes to update center table pile counts
 		if (DeckManager.Instance != null)
@@ -214,6 +228,8 @@ public partial class GameNode : Node2D
 			_hud.OnDrawCard += _OnHudDrawCard;
 			_hud.OnEndTurn += _OnHudEndTurn;
 			_hud.OnToggleCamera += _OnHudToggleCamera;
+			_hud.OnSwitchSeat += _OnHudSwitchSeat;
+			_hud.OnFollowTurnToggled += _OnHudFollowTurn;
 			_hud.OnBackToMenu += _OnHudBackToMenu;
 			_hud.OnPlayAgain += _OnHudPlayAgain;
 			_UpdateHud();
@@ -257,6 +273,137 @@ public partial class GameNode : Node2D
 		ClearTable();
 
 		base._ExitTree();
+	}
+
+	/// <summary>
+	/// Called when the local player (hotseat seat) changes. Re-orients the circular table
+	/// so the new local player is at the bottom (0° rotation).
+	/// </summary>
+	private void _OnLocalPlayerChanged(int localPlayerId)
+	{
+		GD.Print($"[GameNode] _OnLocalPlayerChanged(localPlayerId={localPlayerId})");
+		UpdateSeatOrientation(localPlayerId, animate: true);
+		_UpdateHud();
+	}
+
+	/// <summary>
+	/// Re-orients the circular table so the specified localPlayerId is at the bottom (0° rotation).
+	/// Preserves PlayerState and DeckManager decks - only repositions visual nodes.
+	/// </summary>
+	public void UpdateSeatOrientation(int localPlayerId, bool animate = true)
+	{
+		if (localPlayerId < 0 || localPlayerId >= PlayerCount)
+		{
+			GD.PushWarning($"[GameNode] UpdateSeatOrientation: localPlayerId {localPlayerId} out of range [0, {PlayerCount - 1}]");
+			return;
+		}
+
+		GD.Print($"[GameNode] UpdateSeatOrientation(localPlayerId={localPlayerId}, animate={animate})");
+
+		_lastLocalPlayerId = localPlayerId;
+		GameManager.Instance.LocalPlayerId = localPlayerId;
+
+		// Angle for local player at bottom (screen-down = PI/2 in Godot screen coordinates)
+		// Other seats spaced evenly clockwise
+		float angleStep = 2f * Mathf.Pi / PlayerCount;
+		float boardScale = PlayerCount >= 5 ? 0.8f : 1f;
+
+		for (int i = 0; i < PlayerCount; i++)
+		{
+			// Calculate seat's angle relative to the new local player
+			// Local player is at index 0 visually (bottom), others follow clockwise
+			int visualIndex = (i - localPlayerId + PlayerCount) % PlayerCount;
+			float angle = Mathf.Pi / 2f + visualIndex * angleStep;
+
+			// Board position (UI/screen space)
+			var boardPos = TableCenter + new Vector2(BoardRadiusX * Mathf.Cos(angle), BoardRadiusY * Mathf.Sin(angle));
+			// Hand position (game space, slightly tighter ellipse)
+			var handPos = TableCenter + new Vector2(HandRadiusX * Mathf.Cos(angle), HandRadiusY * Mathf.Sin(angle));
+
+			// Rotation: face inward toward table center
+			var dirToCenter = TableCenter - handPos;
+			float rotation = Mathf.Atan2(dirToCenter.X, -dirToCenter.Y);
+
+			// ---- Seat marker ----
+			if (_seatNodes.Count > i && _seatNodes[i] != null)
+			{
+				_seatNodes[i].Position = handPos;
+			}
+
+			// ---- Hand loader ----
+			if (_handLoaders.Count > i && _handLoaders[i] != null)
+			{
+				_handLoaders[i].Position = handPos;
+				_handLoaders[i].HandCenterPosition = handPos;
+				_handLoaders[i].UpdateHandLayout();
+
+				// Update IsLocalPlayer flag and expand/collapse hand
+				_handLoaders[i].IsLocalPlayer = (i == localPlayerId);
+			}
+
+			// ---- Player board ----
+			if (_boards.Count > i && _boards[i] != null)
+			{
+				var board = _boards[i];
+				board.Scale = Vector2.One * boardScale;
+				
+				if (animate)
+				{
+					var tween = CreateTween().SetParallel(true);
+					tween.TweenProperty(board, "rotation", rotation, 0.4f);
+					tween.TweenProperty(board, "position", boardPos, 0.4f);
+					tween.SetTrans(Tween.TransitionType.Cubic);
+					tween.SetEase(Tween.EaseType.Out);
+					tween.Play();
+				}
+				else
+				{
+					board.Rotation = rotation;
+					board.Position = boardPos;
+				}
+			}
+		}
+
+		// Update target selection default to next alive player after local
+		_UpdateDefaultTarget();
+
+		GD.Print($"[GameNode] Seat orientation updated: local player {localPlayerId} at bottom (0° visual).");
+	}
+
+	/// <summary>
+	/// Update the default target selection to the next alive player after local player.
+	/// </summary>
+	private void _UpdateDefaultTarget()
+	{
+		int localId = GameManager.Instance.LocalPlayerId;
+		for (int offset = 1; offset < PlayerCount; offset++)
+		{
+			int candidate = (localId + offset) % PlayerCount;
+			var state = _playerStates.Count > candidate ? _playerStates[candidate] : null;
+			if (state != null && !state.IsDead)
+			{
+				_selectedTargetPlayerId = candidate;
+				_UpdateTargetHighlights();
+				return;
+			}
+		}
+		_selectedTargetPlayerId = -1;
+		_UpdateTargetHighlights();
+	}
+
+	/// <summary>
+	/// Update visual highlights on PlayerBoards to show the selected target.
+	/// </summary>
+	private void _UpdateTargetHighlights()
+	{
+		for (int i = 0; i < _boards.Count; i++)
+		{
+			if (_boards[i] != null)
+			{
+				bool isTarget = (i == _selectedTargetPlayerId);
+				_boards[i].SetTargetHighlight(isTarget);
+			}
+		}
 	}
 
 	/// <summary>
@@ -417,6 +564,33 @@ public partial class GameNode : Node2D
 			return;
 		}
 
+		// Get all card IDs from the catalog
+		var catalog = deckManager.DefaultCatalog;
+		var allCardIds = new List<string>();
+		if (catalog != null)
+		{
+			foreach (var card in catalog.Cards)
+			{
+				if (card != null && !string.IsNullOrEmpty(card.CardId))
+				{
+					allCardIds.Add(card.CardId);
+				}
+			}
+		}
+		if (allCardIds.Count == 0)
+		{
+			// Fallback to hardcoded list
+			allCardIds = new List<string>
+			{
+				"card_strike_1", "card_strike_2",
+				"card_defend_1", "card_defend_2",
+				"card_heal", "card_fireball",
+				"card_armor", "card_ring",
+				"card_gold", "card_curse",
+				"card_soul", "card_block_item"
+			};
+		}
+
 		for (int i = 0; i < PlayerCount; i++)
 		{
 			if (_handLoaders[i] == null)
@@ -427,11 +601,8 @@ public partial class GameNode : Node2D
 
 			GD.Print($"[GameNode] Spawning starting cards for player {i} via DeckManager");
 
-			// Populate starting draw pile with all 6 cards, shuffle, then draw StartingHandSize.
-			deckManager.AddCardsToDrawPile(i,
-				"card_strike_1", "card_strike_2",
-				"card_defend_1", "card_defend_2",
-				"card_heal", "card_fireball");
+			// Populate starting draw pile with all cards from catalog, shuffle, then draw StartingHandSize.
+			deckManager.AddCardsToDrawPile(i, allCardIds.ToArray());
 			deckManager.ShuffleDrawPile(i);
 
 			// Draw StartingHandSize cards into the hand (triggers OnDeckChanged -> PlayerHandLoader sync)
@@ -466,77 +637,14 @@ public partial class GameNode : Node2D
 
 	private void _OnCardPlayed(int playerId, int handIndex, CardData data)
 	{
-		if (data == null)
-		{
-			GD.PushWarning("[GameNode] _OnCardPlayed called with null CardData.");
-			return;
-		}
+		RequestLocalPlayCard(handIndex, _selectedTargetPlayerId);
+	}
 
-		var state = _playerStates.Count > playerId ? _playerStates[playerId] : null;
-		if (state == null)
-		{
-			GD.PushWarning($"[GameNode] _OnCardPlayed: no PlayerState for player {playerId}.");
-			return;
-		}
-
-		// Show the played card in the active zone
-		ShowActiveCard(data);
-
-		// If the card grants an equipment icon, place it in the player's next free equipment slot
-		if (data.EquipmentIcon != null && _boards.Count > playerId && _boards[playerId] != null)
-		{
-			// Find next free slot (simplified: use current equipped item count as index)
-			int equipIndex = state.EquippedItemIds.Count;
-			if (equipIndex < Rules.EquipmentSlotsPerPlayer)
-			{
-				_boards[playerId].SetEquipmentSlot(equipIndex, data.EquipmentIcon, data.EquipmentTooltip);
-				GD.Print($"[GameNode] Player {playerId} equipped item visual at slot {equipIndex}.");
-			}
-			else
-			{
-				GD.PushWarning($"[GameNode] Player {playerId} has no free equipment slots (max {Rules.EquipmentSlotsPerPlayer}).");
-			}
-		}
-
-		// Apply block to current turn shield
-		if (data.Block > 0)
-		{
-			_currentTurnBlock += data.Block;
-			GD.Print($"[GameNode] Player {playerId} gained {data.Block} block (turn block now {_currentTurnBlock}).");
-		}
-
-		// Apply healing
-		if (data.HealAmount > 0)
-		{
-			state.Heal(data.HealAmount);
-			GD.Print($"[GameNode] Player {playerId} healed {data.HealAmount} HP (now {state.HP}/{state.MaxHP}).");
-		}
-
-		// Apply damage to the active monster
-		if (data.Damage > 0 && _activeMonster != null)
-		{
-			_activeMonster.HP -= data.Damage;
-			GD.Print($"[GameNode] Player {playerId} dealt {data.Damage} damage to {_activeMonster.Name} (HP={_activeMonster.HP}/{_activeMonster.MaxHP}).");
-
-			if (_activeMonster.HP <= 0)
-			{
-				_OnMonsterDefeated(playerId);
-			}
-		}
-
-		// Discard the played card from hand
-		var deckManager = DeckManager.Instance;
-		if (deckManager != null)
-		{
-			deckManager.DiscardFromHand(playerId, handIndex);
-			GD.Print($"[GameNode] Discarded card {data.CardId} from player {playerId} hand index {handIndex}.");
-		}
-
-		// Update center table counts
-		_UpdateCenterTableCounts();
-
-		// Update HUD if present
-		_UpdateHud();
+	private void _OnTargetSelected(PlayerBoard board, int targetPlayerId)
+	{
+		GD.Print($"[GameNode] _OnTargetSelected(targetPlayerId={targetPlayerId})");
+		_selectedTargetPlayerId = targetPlayerId;
+		_UpdateTargetHighlights();
 	}
 
 	private void _OnMonsterDefeated(int playerId)
@@ -637,32 +745,239 @@ public partial class GameNode : Node2D
 		}
 	}
 
-	/// <summary>HUD: Draw Card button.</summary>
+	/// <summary>HUD: Draw Card button - routes through GameManager action pipeline.</summary>
 	private void _OnHudDrawCard()
+	{
+		RequestLocalDraw();
+	}
+
+	/// <summary>
+	/// Request a draw action through the GameManager action pipeline.
+	/// </summary>
+	public void RequestLocalDraw()
 	{
 		if (GameManager.Instance.Phase == TurnPhase.GameOver) return;
 		int current = GameManager.Instance.CurrentPlayerIndex;
+		var action = GameAction.DrawCard(current);
+		if (!GameManager.Instance.TryExecuteAction(action, out string reason))
+		{
+			GD.Print($"[GameNode] Draw rejected: {reason}");
+			_hud?.ShowFeedback(reason);
+			return;
+		}
 		var deckManager = DeckManager.Instance;
-		if (deckManager == null) return;
-		string cardId = deckManager.DrawFromDeck(current);
-		GD.Print($"[GameNode] HUD Draw Card -> player {current} drew {cardId ?? "none"}");
+		if (deckManager != null)
+		{
+			deckManager.DrawFromDeck(current);
+		}
 		_UpdateHud();
 	}
 
-	/// <summary>HUD: End Turn button.</summary>
+	/// <summary>HUD: End Turn button - routes through GameManager action pipeline.</summary>
 	private void _OnHudEndTurn()
 	{
+		RequestLocalEndTurn();
+	}
+
+	/// <summary>
+	/// Request an end turn action through the GameManager action pipeline.
+	/// </summary>
+	public void RequestLocalEndTurn()
+	{
 		if (GameManager.Instance.Phase == TurnPhase.GameOver) return;
+		int current = GameManager.Instance.CurrentPlayerIndex;
+		var action = GameAction.EndTurn(current);
+		if (!GameManager.Instance.TryExecuteAction(action, out string reason))
+		{
+			GD.Print($"[GameNode] EndTurn rejected: {reason}");
+			_hud?.ShowFeedback(reason);
+			return;
+		}
 		_ResolveMonsterTurn();
 		GameManager.Instance.NextTurn();
 		_currentTurnBlock = 0;
 		_UpdateHud();
 	}
 
+	/// <summary>
+	/// Request a play card action through the GameManager action pipeline.
+	/// </summary>
+	/// <param name="handIndex">Index of the card in hand to play.</param>
+	/// <param name="targetPlayerId">Target player ID (-1 for default).</param>
+	public void RequestLocalPlayCard(int handIndex, int targetPlayerId = -1)
+	{
+		if (GameManager.Instance.Phase == TurnPhase.GameOver) return;
+		int current = GameManager.Instance.CurrentPlayerIndex;
+		var action = GameAction.PlayCard(current, handIndex, targetPlayerId);
+		if (!GameManager.Instance.TryExecuteAction(action, out string reason))
+		{
+			GD.Print($"[GameNode] PlayCard rejected: {reason}");
+			_hud?.ShowFeedback(reason);
+			return;
+		}
+		// The actual card effect resolution will be triggered via OnActionExecuted event
+		// or we can handle it here after validation passes
+		_ExecuteCardEffect(current, handIndex, targetPlayerId);
+		_UpdateHud();
+	}
+
+	/// <summary>
+	/// Execute the actual card effect after validation passes through the action pipeline.
+	/// </summary>
+	private void _ExecuteCardEffect(int playerId, int handIndex, int targetPlayerId)
+	{
+		var deckManager = DeckManager.Instance;
+		if (deckManager == null) return;
+
+		// Get the card from hand
+		var handCards = deckManager.GetHandCardIds(playerId);
+		if (handCards == null || handIndex < 0 || handIndex >= handCards.Count) return;
+
+		string cardId = handCards[handIndex];
+		var cardData = deckManager.GetCardData(cardId);
+		if (cardData == null) return;
+
+		// Handle equipment cards
+		if (cardData.IsPassiveEquipment || cardData.Category == CardCategory.Equipment)
+		{
+			// Remove from hand and equip
+			deckManager.RemoveCardFromHand(playerId, handIndex);
+			_EquipCard(playerId, cardData);
+		}
+		else
+		{
+			// Resolve immediate effects
+			_ResolveCardEffects(playerId, cardData, targetPlayerId);
+			// Move to discard pile
+			deckManager.DiscardFromHand(playerId, handIndex);
+		}
+
+		_UpdateCenterTableCounts();
+	}
+
+	/// <summary>
+	/// Equip a passive equipment card.
+	/// </summary>
+	private void _EquipCard(int playerId, CardData cardData)
+	{
+		var state = _playerStates.Count > playerId ? _playerStates[playerId] : null;
+		if (state == null) return;
+
+		// Add to equipped items
+		state.EquipItem(cardData.CardId);
+
+		// Update board visual
+		if (_boards.Count > playerId && _boards[playerId] != null)
+		{
+			int equipIndex = state.EquippedItemIds.Count - 1;
+			if (equipIndex < Rules.EquipmentSlotsPerPlayer)
+			{
+				_boards[playerId].SetEquipmentSlot(equipIndex, cardData.EquipmentIcon ?? cardData.IconTexture, cardData.EquipmentTooltip);
+				GD.Print($"[GameNode] Player {playerId} equipped {cardData.Title} at slot {equipIndex}.");
+			}
+		}
+
+		// Show in active zone temporarily
+		ShowActiveCard(cardData);
+	}
+
+	/// <summary>
+	/// Resolve immediate card effects (damage, block, heal, money, souls).
+	/// Card is already removed from hand by caller.
+	/// </summary>
+	private void _ResolveCardEffects(int playerId, CardData cardData, int targetPlayerId)
+	{
+		var state = _playerStates.Count > playerId ? _playerStates[playerId] : null;
+		if (state == null) return;
+
+		// Show the played card in the active zone
+		ShowActiveCard(cardData);
+
+		// Apply block to current turn shield
+		if (cardData.Block > 0)
+		{
+			_currentTurnBlock += cardData.Block;
+			GD.Print($"[GameNode] Player {playerId} gained {cardData.Block} block (turn block now {_currentTurnBlock}).");
+		}
+
+		// Apply healing
+		if (cardData.HealAmount > 0)
+		{
+			state.Heal(cardData.HealAmount);
+			GD.Print($"[GameNode] Player {playerId} healed {cardData.HealAmount} HP (now {state.HP}/{state.MaxHP}).");
+		}
+
+		// Apply money gain
+		if (cardData.MoneyGain > 0)
+		{
+			state.AddMoney(cardData.MoneyGain);
+			GD.Print($"[GameNode] Player {playerId} gained {cardData.MoneyGain} money (now {state.Money}).");
+		}
+
+		// Apply damage to the active monster
+		if (cardData.Damage > 0 && _activeMonster != null)
+		{
+			_activeMonster.HP -= cardData.Damage;
+			GD.Print($"[GameNode] Player {playerId} dealt {cardData.Damage} damage to {_activeMonster.Name} (HP={_activeMonster.HP}/{_activeMonster.MaxHP}).");
+
+			if (_activeMonster.HP <= 0)
+			{
+				_OnMonsterDefeated(playerId);
+			}
+		}
+
+		// Apply soul reward directly
+		if (cardData.SoulReward > 0)
+		{
+			state.AddSoul(cardData.SoulReward);
+			GD.Print($"[GameNode] Player {playerId} gained {cardData.SoulReward} soul (now {state.Souls}).");
+			GameManager.Instance.CheckWinCondition(playerId, state.Souls);
+		}
+	}
+
 	/// <summary>HUD: Camera View (C) button.</summary>
 	private void _OnHudToggleCamera()
 	{
 		GameManager.Instance.ToggleCameraView();
+	}
+
+	/// <summary>HUD: Switch Seat button - cycles LocalPlayerId manually.</summary>
+	private void _OnHudSwitchSeat()
+	{
+		GameManager.Instance.FollowActiveTurn = false; // Manual switching disables auto-follow
+		int nextId = (GameManager.Instance.LocalPlayerId + 1) % GameManager.Instance.PlayerCount;
+		GameManager.Instance.SetLocalPlayer(nextId);
+	}
+
+	/// <summary>HUD: Follow Turn toggle - enables/disables auto-follow of active turn player.</summary>
+	private void _OnHudFollowTurn(bool follow)
+	{
+		GameManager.Instance.FollowActiveTurn = follow;
+	}
+
+	public override void _UnhandledInput(InputEvent @event)
+	{
+		// Lock camera & turn hotkeys while the local player's Escape menu is open
+		if (GameManager.Instance.IsLocalMenuOpen) return;
+
+		var input = KeyListener.Instance;
+		if (input == null) return;
+
+		// Rotate local player seat left/right (hotseat seat switching)
+		if (@event.IsActionPressed("player_prev"))
+		{
+			GD.Print("[GameNode] InputMap action 'player_prev' -> cycle local player -1");
+			int prevId = (GameManager.Instance.LocalPlayerId - 1 + GameManager.Instance.PlayerCount) % GameManager.Instance.PlayerCount;
+			GameManager.Instance.SetLocalPlayer(prevId);
+			return;
+		}
+
+		if (@event.IsActionPressed("player_next"))
+		{
+			GD.Print("[GameNode] InputMap action 'player_next' -> cycle local player +1");
+			int nextId = (GameManager.Instance.LocalPlayerId + 1) % GameManager.Instance.PlayerCount;
+			GameManager.Instance.SetLocalPlayer(nextId);
+		}
 	}
 
 	/// <summary>HUD: Back to Menu button.</summary>
@@ -828,5 +1143,21 @@ public partial class GameNode : Node2D
 	private void _OnPhaseChanged(TurnPhase phase)
 	{
 		GD.Print($"[GameNode] EVENT: Phase changed -> {phase}");
+
+		// Handle phase transitions
+		switch (phase)
+		{
+			case TurnPhase.Start:
+				// GameManager.BeginTurn() already handles auto-draw
+				break;
+			case TurnPhase.Action:
+				// Player can now play cards
+				break;
+			case TurnPhase.End:
+				// Turn is ending, will auto-advance to next player
+				break;
+		}
+
+		_UpdateHud();
 	}
 }

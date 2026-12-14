@@ -26,6 +26,12 @@ public partial class GameHUD : Control
 	private Button _drawCardButton;
 	private Button _endTurnButton;
 	private Button _cameraToggleButton;
+	private Button _switchSeatButton;
+	private CheckButton _followTurnToggle;
+
+	// --- Feedback ---
+	private Label _feedbackLabel;
+	private Tween _feedbackTween;
 
 	// --- Win overlay ---
 	private PanelContainer _winOverlay;
@@ -39,6 +45,10 @@ public partial class GameHUD : Control
 	public event Action OnEndTurn;
 	/// <summary>Raised when Camera View (C) is clicked.</summary>
 	public event Action OnToggleCamera;
+	/// <summary>Raised when Switch Seat is clicked.</summary>
+	public event Action OnSwitchSeat;
+	/// <summary>Raised when Follow Turn toggle changes.</summary>
+	public event Action<bool> OnFollowTurnToggled;
 	/// <summary>Raised when Back to Menu is clicked.</summary>
 	public event Action OnBackToMenu;
 	/// <summary>Raised when Play Again is clicked.</summary>
@@ -64,6 +74,9 @@ public partial class GameHUD : Control
 		_drawCardButton = GetNodeOrNull<Button>("ButtonBar/DrawCardButton");
 		_endTurnButton = GetNodeOrNull<Button>("ButtonBar/EndTurnButton");
 		_cameraToggleButton = GetNodeOrNull<Button>("ButtonBar/CameraToggleButton");
+		_switchSeatButton = GetNodeOrNull<Button>("ButtonBar/SwitchSeatButton");
+		_followTurnToggle = GetNodeOrNull<CheckButton>("ButtonBar/FollowTurnToggle");
+		_feedbackLabel = GetNodeOrNull<Label>("FeedbackLabel");
 
 		_winOverlay = GetNodeOrNull<PanelContainer>("WinOverlay");
 		_winMessageLabel = GetNodeOrNull<Label>("WinOverlay/WinMessageLabel");
@@ -73,11 +86,16 @@ public partial class GameHUD : Control
 		if (_drawCardButton != null) _drawCardButton.Pressed += () => { GD.Print($"[GameHUD] Draw Card clicked"); OnDrawCard?.Invoke(); };
 		if (_endTurnButton != null) _endTurnButton.Pressed += () => { GD.Print($"[GameHUD] End Turn clicked"); OnEndTurn?.Invoke(); };
 		if (_cameraToggleButton != null) _cameraToggleButton.Pressed += () => { GD.Print($"[GameHUD] Camera View clicked"); OnToggleCamera?.Invoke(); };
+		if (_switchSeatButton != null) _switchSeatButton.Pressed += () => { GD.Print($"[GameHUD] Switch Seat clicked"); OnSwitchSeat?.Invoke(); };
+		if (_followTurnToggle != null) _followTurnToggle.Toggled += (pressed) => { GD.Print($"[GameHUD] Follow Turn toggled: {pressed}"); OnFollowTurnToggled?.Invoke(pressed); };
 		if (_backToMenuButton != null) _backToMenuButton.Pressed += () => { GD.Print($"[GameHUD] Back to Menu clicked"); OnBackToMenu?.Invoke(); };
 		if (_playAgainButton != null) _playAgainButton.Pressed += () => { GD.Print($"[GameHUD] Play Again clicked"); OnPlayAgain?.Invoke(); };
 
 		// Win overlay starts hidden
 		if (_winOverlay != null) _winOverlay.Hide();
+
+		// Feedback label starts hidden
+		if (_feedbackLabel != null) _feedbackLabel.Hide();
 
 		GD.Print($"[GameHUD '{Name}'] _Ready() complete.");
 	}
@@ -144,5 +162,38 @@ public partial class GameHUD : Control
 	public void HideWinOverlay()
 	{
 		if (_winOverlay != null) _winOverlay.Hide();
+	}
+
+	/// <summary>Show a feedback message that auto-fades after ~2.5 seconds.</summary>
+	public void ShowFeedback(string message)
+	{
+		if (_feedbackLabel == null) return;
+
+		// Kill any existing fade tween
+		if (_feedbackTween != null)
+		{
+			_feedbackTween.Kill();
+			_feedbackTween = null;
+		}
+
+		_feedbackLabel.Text = message;
+		_feedbackLabel.Show();
+		_feedbackLabel.Modulate = new Color(1, 1, 1, 1);
+
+		_feedbackTween = CreateTween();
+		_feedbackTween.TweenProperty(_feedbackLabel, "modulate:a", 0.0f, 2.5f);
+		_feedbackTween.SetTrans(Tween.TransitionType.Sine);
+		_feedbackTween.SetEase(Tween.EaseType.Out);
+		_feedbackTween.TweenCallback(Callable.From(() => _feedbackLabel.Hide()));
+		_feedbackTween.Play();
+	}
+
+	/// <summary>Update the HUD with local player info (seat indicator).</summary>
+	public void SetLocalPlayerInfo(int localPlayerId, int playerCount)
+	{
+		if (_currentPlayerLabel != null)
+		{
+			_currentPlayerLabel.Text = $"Current: Player {GameManager.Instance?.CurrentPlayerIndex ?? 0} | Seat: Player {localPlayerId} (of {playerCount})";
+		}
 	}
 }

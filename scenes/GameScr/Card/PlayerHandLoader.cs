@@ -23,6 +23,12 @@ public partial class PlayerHandLoader : Node2D
 	/// <summary>Position of this hand's center (set externally per player).</summary>
 	[Export] public Vector2 HandCenterPosition { get; set; } = Vector2.Zero;
 
+	/// <summary>
+	/// Whether this hand belongs to the local player (hotseat seat). When true, hand is expanded;
+	/// when false, hand is collapsed to minimize visual clutter for other players' hands.
+	/// </summary>
+	[Export] public bool IsLocalPlayer { get; set; } = false;
+
 	private int _playerId = -1;
 	private readonly List<Node2D> _handCards = new();
 
@@ -257,7 +263,7 @@ public partial class PlayerHandLoader : Node2D
 		CardPlayed?.Invoke(_playerId, cardView.HandIndex, cardView.BoundCard);
 	}
 
-	private void UpdateHandLayout()
+	public void UpdateHandLayout()
 	{
 		int count = _handCards.Count;
 		if (count == 0)
@@ -266,7 +272,13 @@ public partial class PlayerHandLoader : Node2D
 			return;
 		}
 
-		GD.Print($"[PlayerHandLoader '{Name}'] UpdateHandLayout() - laying out {count} cards");
+		GD.Print($"[PlayerHandLoader '{Name}'] UpdateHandLayout() - laying out {count} cards (IsLocalPlayer={IsLocalPlayer})");
+
+		// Use different layout parameters for local vs remote players
+		float effectiveCardSpacing = IsLocalPlayer ? CardSpacing : CardSpacing * 0.3f;
+		float effectiveMaxHandAngle = IsLocalPlayer ? MaxHandAngle : MaxHandAngle * 0.2f;
+		float effectiveArcHeight = IsLocalPlayer ? ArcHeight : ArcHeight * 0.3f;
+		float effectiveHoverScale = IsLocalPlayer ? 1.08f : 1.0f;
 
 		// All positions are relative to HandCenterPosition (this node's Position).
 		if (count == 1)
@@ -274,10 +286,11 @@ public partial class PlayerHandLoader : Node2D
 			_handCards[0].Position = Vector2.Zero;
 			_handCards[0].RotationDegrees = 0.0f;
 			_handCards[0].ZIndex = 0;
+			_handCards[0].Scale = Vector2.One * (IsLocalPlayer ? 1.0f : 0.6f);
 			return;
 		}
 
-		float totalWidth = (count - 1) * CardSpacing;
+		float totalWidth = (count - 1) * effectiveCardSpacing;
 		float startX = -totalWidth / 2.0f;
 
 		for (int i = 0; i < count; i++)
@@ -285,13 +298,14 @@ public partial class PlayerHandLoader : Node2D
 			float t = (float)i / (count - 1);
 			float normalizedIndex = (t * 2.0f) - 1.0f;
 
-			float xPos = startX + (i * CardSpacing);
-			float yPos = (normalizedIndex * normalizedIndex) * ArcHeight;
-			float rotationAngle = normalizedIndex * MaxHandAngle;
+			float xPos = startX + (i * effectiveCardSpacing);
+			float yPos = (normalizedIndex * normalizedIndex) * effectiveArcHeight;
+			float rotationAngle = normalizedIndex * effectiveMaxHandAngle;
 
 			_handCards[i].Position = new Vector2(xPos, yPos);
 			_handCards[i].RotationDegrees = rotationAngle;
 			_handCards[i].ZIndex = i;
+			_handCards[i].Scale = Vector2.One * (IsLocalPlayer ? 1.0f : 0.6f);
 		}
 	}
 }

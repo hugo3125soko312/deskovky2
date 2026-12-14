@@ -1,14 +1,16 @@
-[gd_resource type="Resource" script_class="CardData" format=3 uid="uid://bjlkw0rpooc4f"]
+[gd_resource type="Resource" script_class="CardData" format=3]
 
-[ext_resource type="Texture2D" uid="uid://cssf63uj5rdnb" path="res://assets/card_texture.jpg" id="1_bg"]
-[ext_resource type="Script" uid="uid://bgi7s32wo8agn" path="res://scenes/GameScr/Card/CardData.cs" id="1_script"]
-[ext_resource type="Texture2D" uid="uid://cwpd58ntao7xg" path="res://assets/icon.svg" id="2_icon"]
+[ext_resource type="Texture2D" path="res://assets/card_texture.jpg" id="1_bg"]
+[ext_resource type="Script" path="res://scenes/GameScr/Card/CardData.cs" id="2_script"]
+[ext_resource type="Texture2D" path="res://assets/icon.svg" id="3_icon"]
 
 [resource]
-script = ExtResource("1_script")
+script = ExtResource("2_script")
 CardId = "card_strike_2"
-Title = "Strike"
-Description = "Deal 6 damage."
+Title = "Heavy Strike"
+Description = "Deal 10 damage."
 BackgroundTexture = ExtResource("1_bg")
-IconTexture = ExtResource("2_icon")
-Damage = 6
+IconTexture = ExtResource("3_icon")
+Category = 0
+Damage = 10
+Cost = 1

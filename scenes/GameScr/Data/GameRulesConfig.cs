@@ -35,6 +35,12 @@ public partial class GameRulesConfig : Resource
 	/// <summary>Cards drawn per turn.</summary>
 	[Export] public int DrawPerTurn { get; set; } = 1;
 
+	/// <summary>Maximum cards a player may play per turn (0 = unlimited).</summary>
+	[Export] public int MaxCardsPlayedPerTurn { get; set; } = 1;
+
+	/// <summary>Maximum draws a player may perform per turn (0 = unlimited).</summary>
+	[Export] public int MaxDrawsPerTurn { get; set; } = 1;
+
 	/// <summary>Maximum active cards displayed in the center active zone.</summary>
 	[Export] public int MaxActiveCardsDisplayed { get; set; } = 1;
 
@@ -90,6 +96,16 @@ public partial class GameRulesConfig : Resource
 		if (DrawPerTurn < 0)
 		{
 			error = "DrawPerTurn must be >= 0";
+			return false;
+		}
+		if (MaxCardsPlayedPerTurn < 0)
+		{
+			error = "MaxCardsPlayedPerTurn must be >= 0";
+			return false;
+		}
+		if (MaxDrawsPerTurn < 0)
+		{
+			error = "MaxDrawsPerTurn must be >= 0";
 			return false;
 		}
 		if (MaxActiveCardsDisplayed < 0)

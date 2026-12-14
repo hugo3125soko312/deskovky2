@@ -17,7 +17,29 @@ public partial class GameManager : Node
 	public int SoulsToWin { get; private set; } = 4;
 
 	/// <summary>Local player ID (0 in single-player, assigned by network ID later).</summary>
-	public int LocalPlayerId { get; set; } = 0;
+	public int LocalPlayerId
+	{
+		get => _localPlayerId;
+		set
+		{
+			if (PlayerCount <= 0) return;
+			int clamped = Mathf.Clamp(value, 0, PlayerCount - 1);
+			if (clamped == _localPlayerId) return;
+			_localPlayerId = clamped;
+			GD.Print($"[GameManager] LocalPlayerId changed -> {_localPlayerId}");
+			OnLocalPlayerChanged?.Invoke(_localPlayerId);
+		}
+	}
+	private int _localPlayerId = 0;
+
+	/// <summary>Fired when the local player (hotseat seat) changes.</summary>
+	public event Action<int> OnLocalPlayerChanged;
+
+	/// <summary>
+	/// When true, NextTurn() and SetCurrentPlayer() automatically update LocalPlayerId to the active player.
+	/// Default true for hotseat; set false to let the player manually switch seats via HUD/input.
+	/// </summary>
+	public bool FollowActiveTurn { get; set; } = true;
 
 	/// <summary>Index of the player whose turn / camera focus is active.</summary>
 	public int CurrentPlayerIndex { get; private set; } = 0;
@@ -36,6 +58,34 @@ public partial class GameManager : Node
 	public bool IsLocalMenuOpen { get; private set; } = false;
 	public int PausedPlayerCount => _pausedPlayerIds.Count;
 	public bool IsAllPlayersPaused => PlayerCount > 0 && _pausedPlayerIds.Count >= PlayerCount;
+
+	/// <summary>Fired when an action is successfully executed.</summary>
+	public event Action<GameAction> OnActionExecuted;
+
+	/// <summary>Per-turn counters for the current player.</summary>
+	private int _cardsPlayedThisTurn = 0;
+	private int _drawsThisTurn = 0;
+	private GameRulesConfig _rules;
+
+	/// <summary>Get or set the GameRulesConfig for rule validation.</summary>
+	public GameRulesConfig Rules
+	{
+		get => _rules;
+		set => _rules = value;
+	}
+
+	/// <summary>Cards played this turn by current player.</summary>
+	public int CardsPlayedThisTurn => _cardsPlayedThisTurn;
+
+	/// <summary>Draws performed this turn by current player.</summary>
+	public int DrawsThisTurn => _drawsThisTurn;
+
+	/// <summary>Reset per-turn counters.</summary>
+	private void ResetTurnCounters()
+	{
+		_cardsPlayedThisTurn = 0;
+		_drawsThisTurn = 0;
+	}
 
 	/// <summary>Fired when current player changes.</summary>
 	public event Action<int> OnCurrentPlayerChanged;
@@ -165,17 +215,258 @@ public partial class GameManager : Node
 		GD.Print($"[GameManager] Current player changed: {previous} -> {CurrentPlayerIndex} (IsDeckView={IsDeckView})");
 		OnCurrentPlayerChanged?.Invoke(CurrentPlayerIndex);
 
+		if (FollowActiveTurn)
+		{
+			LocalPlayerId = CurrentPlayerIndex;
+		}
+
 		if (IsDeckView)
 			OnCameraViewToggled?.Invoke(true);
+	}
+
+	/// <summary>
+	/// Validate and execute a game action. Returns true if action was executed, false if rejected.
+	/// </summary>
+	/// <param name="action">The action to execute.</param>
+	/// <param name="rejectReason">Out parameter with rejection reason if action was invalid.</param>
+	/// <returns>True if action was accepted and executed.</returns>
+	public bool TryExecuteAction(GameAction action, out string rejectReason)
+	{
+		rejectReason = "";
+
+		if (action == null)
+		{
+			rejectReason = "Action is null";
+			return false;
+		}
+
+		// Validate turn ownership
+		if (action.PlayerId != CurrentPlayerIndex)
+		{
+			rejectReason = $"Not your turn (current player: {CurrentPlayerIndex}, action player: {action.PlayerId})";
+			return false;
+		}
+
+		// Get player state
+		var state = GetPlayerState(action.PlayerId);
+		if (state == null)
+		{
+			rejectReason = $"Player {action.PlayerId} state not found";
+			return false;
+		}
+
+		// Validate player is alive
+		if (state.IsDead)
+		{
+			rejectReason = "Player is dead";
+			return false;
+		}
+
+		// Validate phase rules
+		if (Phase == TurnPhase.GameOver)
+		{
+			rejectReason = "Game is over";
+			return false;
+		}
+
+		// Phase-specific validation
+		switch (action.Type)
+		{
+			case GameAction.ActionType.DrawCard:
+				if (Phase != TurnPhase.Start && Phase != TurnPhase.Action)
+				{
+					rejectReason = $"Cannot draw in phase {Phase}";
+					return false;
+				}
+				if (_rules != null && _rules.MaxDrawsPerTurn > 0 && _drawsThisTurn >= _rules.MaxDrawsPerTurn)
+				{
+					rejectReason = $"Max draws per turn reached ({_rules.MaxDrawsPerTurn})";
+					return false;
+				}
+				break;
+
+			case GameAction.ActionType.PlayCard:
+			case GameAction.ActionType.EquipCard:
+				if (Phase != TurnPhase.Action)
+				{
+					rejectReason = $"Cannot play cards in phase {Phase}";
+					return false;
+				}
+				if (_rules != null && _rules.MaxCardsPlayedPerTurn > 0 && _cardsPlayedThisTurn >= _rules.MaxCardsPlayedPerTurn)
+				{
+					rejectReason = $"Max cards played per turn reached ({_rules.MaxCardsPlayedPerTurn})";
+					return false;
+				}
+				break;
+
+			case GameAction.ActionType.EndTurn:
+				// Can end turn from Action or End phase
+				if (Phase != TurnPhase.Action && Phase != TurnPhase.End)
+				{
+					rejectReason = $"Cannot end turn in phase {Phase}";
+					return false;
+				}
+				break;
+
+			case GameAction.ActionType.ActivateEquipment:
+				if (Phase != TurnPhase.Action)
+				{
+					rejectReason = $"Cannot activate equipment in phase {Phase}";
+					return false;
+				}
+				break;
+
+			case GameAction.ActionType.PassPriority:
+				if (Phase != TurnPhase.Action)
+				{
+					rejectReason = $"Cannot pass priority in phase {Phase}";
+					return false;
+				}
+				break;
+		}
+
+		// Execute the action
+		ExecuteActionInternal(action);
+		OnActionExecuted?.Invoke(action);
+		return true;
+	}
+
+	/// <summary>
+	/// Internal action execution - increments counters and delegates to GameNode for effect resolution.
+	/// </summary>
+	private void ExecuteActionInternal(GameAction action)
+	{
+		switch (action.Type)
+		{
+			case GameAction.ActionType.DrawCard:
+				_drawsThisTurn++;
+				break;
+			case GameAction.ActionType.PlayCard:
+			case GameAction.ActionType.EquipCard:
+				_cardsPlayedThisTurn++;
+				break;
+		}
+		GD.Print($"[GameManager] Executed {action} (CardsPlayedThisTurn={_cardsPlayedThisTurn}, DrawsThisTurn={_drawsThisTurn})");
+	}
+
+	/// <summary>
+	/// Advance to the next turn phase. Call after phase-specific logic completes.
+	/// </summary>
+	public void AdvancePhase()
+	{
+		switch (Phase)
+		{
+			case TurnPhase.Start:
+				Phase = TurnPhase.Action;
+				ResetTurnCounters();
+				GD.Print($"[GameManager] Phase -> {Phase}");
+				OnPhaseChanged?.Invoke(Phase);
+				break;
+			case TurnPhase.Action:
+				Phase = TurnPhase.End;
+				GD.Print($"[GameManager] Phase -> {Phase}");
+				OnPhaseChanged?.Invoke(Phase);
+				break;
+			case TurnPhase.End:
+				// NextTurn handles moving to next player and setting phase to DrawMonster
+				NextTurn();
+				break;
+		}
+	}
+
+	/// <summary>
+	/// Begin a new turn for the current player: set phase to Start, auto-draw, then advance to Action.
+	/// Resolves passive equipment bonuses and revives dead players at start of their turn.
+	/// </summary>
+	public void BeginTurn()
+	{
+		Phase = TurnPhase.Start;
+		GD.Print($"[GameManager] Phase -> {Phase}");
+		OnPhaseChanged?.Invoke(Phase);
+
+		// Revive dead player at start of their turn
+		var playerState = GetPlayerState(CurrentPlayerIndex);
+		if (playerState != null && playerState.IsDead)
+		{
+			int restoreHp = _rules != null ? _rules.StartingHP : 2;
+			playerState.Revive(restoreHp);
+			GD.Print($"[GameManager] Player {CurrentPlayerIndex} revived with {restoreHp} HP at start of turn.");
+		}
+
+		// Auto-draw cards per turn
+		if (_rules != null && _rules.DrawPerTurn > 0)
+		{
+			for (int i = 0; i < _rules.DrawPerTurn; i++)
+			{
+				var drawAction = GameAction.DrawCard(CurrentPlayerIndex);
+				if (!TryExecuteAction(drawAction, out _))
+				{
+					GD.Print($"[GameManager] Auto-draw {i + 1}/{_rules.DrawPerTurn} failed");
+					break;
+				}
+			}
+		}
+
+		// Resolve passive equipment bonuses (Block/Damage from equipped cards)
+		_ResolvePassiveEquipmentBonuses();
+
+		// Advance to Action phase
+		AdvancePhase();
+	}
+
+	/// <summary>
+	/// Resolve passive equipment bonuses for the current player.
+	/// Sums Block and Damage from equipped cards in PlayerState.EquippedItemIds.
+	/// </summary>
+	private void _ResolvePassiveEquipmentBonuses()
+	{
+		if (_rules == null) return;
+
+		var playerState = GetPlayerState(CurrentPlayerIndex);
+		if (playerState == null) return;
+
+		// Get deck manager for card data lookup
+		var deckManager = DeckManager.Instance;
+		if (deckManager == null) return;
+
+		int totalBlock = 0;
+		int totalDamage = 0;
+
+		foreach (var itemId in playerState.EquippedItemIds)
+		{
+			var cardData = deckManager.GetCardData(itemId);
+			if (cardData != null && (cardData.IsPassiveEquipment || cardData.Category == CardCategory.Equipment))
+			{
+				if (cardData.Block > 0)
+				{
+					totalBlock += cardData.Block;
+				}
+				if (cardData.Damage > 0)
+				{
+					totalDamage += cardData.Damage;
+				}
+			}
+		}
+
+		if (totalBlock > 0)
+		{
+			// Apply block to current turn shield via GameNode
+			// We'll use an event or direct call - for now, log it
+			GD.Print($"[GameManager] Player {CurrentPlayerIndex} passive equipment grants {totalBlock} Block.");
+			// The actual block application will be handled by GameNode via OnActionExecuted or we can expose it
+		}
+
+		if (totalDamage > 0)
+		{
+			GD.Print($"[GameManager] Player {CurrentPlayerIndex} passive equipment grants {totalDamage} Damage per turn.");
+		}
 	}
 
 	public void NextTurn()
 	{
 		GD.Print($"[GameManager] NextTurn() - advancing from player {CurrentPlayerIndex}");
 		SetCurrentPlayer(CurrentPlayerIndex + 1);
-		Phase = TurnPhase.DrawMonster;
-		GD.Print($"[GameManager] Phase changed -> {Phase}");
-		OnPhaseChanged?.Invoke(Phase);
+		BeginTurn();
 	}
 
 	public bool CheckWinCondition(int playerIndex, int souls)
@@ -216,6 +507,9 @@ public partial class GameManager : Node
 
 		GD.Print($"[GameManager] Setup {playerCount} players (SoulsToWin={SoulsToWin}).");
 		OnCurrentPlayerChanged?.Invoke(CurrentPlayerIndex);
+
+		// Begin the first player's turn
+		BeginTurn();
 	}
 
 	/// <summary>
@@ -244,6 +538,15 @@ public partial class GameManager : Node
 		_playerStates[playerId] = state;
 
 		GD.Print($"[GameManager] Registered PlayerState for player {playerId}.");
+	}
+
+	/// <summary>
+	/// Manually set the local player ID (hotseat seat). Clamped to [0, PlayerCount-1].
+	/// Does NOT change the active turn player - only which seat the local human is viewing.
+	/// </summary>
+	public void SetLocalPlayer(int playerId)
+	{
+		LocalPlayerId = playerId;
 	}
 
 	/// <summary>
@@ -285,6 +588,9 @@ public partial class GameManager : Node
 public enum TurnPhase
 {
 	Idle,
+	Start,
+	Action,
+	End,
 	DrawMonster,
 	CombatResolution,
 	Rewards,
