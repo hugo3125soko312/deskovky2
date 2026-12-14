@@ -8,3 +8,4 @@
 # Godot AI plugin (vendored third-party tooling, installed per-machine)
 /addons/
 godot_files.txt
+*.import
